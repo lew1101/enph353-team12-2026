@@ -1,0 +1,3 @@
+[submodule "src/2026_competition"]
+	path = src/2026_competition
+	url = https://github.com/ENPH353/2026_competition.git
