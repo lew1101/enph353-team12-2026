@@ -2,6 +2,8 @@ build/
 install/
 log/
 
+NO_NAME_*.txt
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
