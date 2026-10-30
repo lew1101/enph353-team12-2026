@@ -10,7 +10,7 @@ __pycache__/
 *$py.class
 
 # C extensions
-*.soP
+*.so
 
 target/
 
