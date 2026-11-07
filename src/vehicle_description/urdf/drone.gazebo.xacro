@@ -1,9 +1,14 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Load the built-in IMU system with this robot, keeping the competition world unchanged.
+       Use only one instance of this system in the simulation. -->
+  <gazebo>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+  </gazebo>
   <gazebo reference="base_link"><enable_wind>true</enable_wind></gazebo>
 
   <!-- Mounting transforms belong exclusively to the URDF fixed joints.
-       Original competition clip values: backup/urdf/mobile_base_gazebo.xacro. -->
+       Clip values retained from the original competition mobile_base_gazebo.xacro. -->
   <xacro:macro name="raw_camera" params="name link optical_frame topic info_topic width height fps fov">
     <gazebo reference="${link}">
       <sensor name="${name}" type="camera">

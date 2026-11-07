@@ -1,5 +1,5 @@
 <launch>
-  <arg name="urdf_file" default="$(find-pkg-share my_robot_pkg)/urdf/drone.urdf.xacro"/>
+  <arg name="urdf_file" default="$(find-pkg-share vehicle_description)/urdf/drone.urdf.xacro"/>
   <node pkg="robot_state_publisher" exec="robot_state_publisher" name="robot_state_publisher" output="screen">
     <param name="robot_description" value="$(command 'xacro $(var urdf_file)')" type="str"/>
   </node>

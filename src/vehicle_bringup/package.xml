@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>vehicle_bringup</name>
+  <version>0.0.0</version>
+  <description>Drone-specific settings and sensor bridges around the competition launch.</description>
+  <maintainer email="miti@phas.ubc.ca">fizzer</maintainer>
+  <license>TODO: License declaration</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>vehicle_description</exec_depend>
+  <exec_depend>my_robot_bringup</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <!-- Runtime services/assets used by the included competition launch. -->
+  <exec_depend>world_pkg</exec_depend>
+  <exec_depend>custom_plugins</exec_depend>
+  <exec_depend>bringup_nodes</exec_depend>
+  <exec_depend>score_tracker_pkg</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
