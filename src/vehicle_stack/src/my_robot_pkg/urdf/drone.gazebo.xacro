@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <gazebo reference="base_link"><enable_wind>true</enable_wind></gazebo>
+
+  <!-- Mounting transforms belong exclusively to the URDF fixed joints.
+       Original competition clip values: backup/urdf/mobile_base_gazebo.xacro. -->
+  <xacro:macro name="raw_camera" params="name link optical_frame topic info_topic width height fps fov">
+    <gazebo reference="${link}">
+      <sensor name="${name}" type="camera">
+        <always_on>true</always_on><update_rate>${fps}</update_rate>
+        <visualize>false</visualize><topic>${topic}</topic>
+        <gz_frame_id>${optical_frame}</gz_frame_id>
+        <camera>
+          <horizontal_fov>${fov*pi/180}</horizontal_fov>
+          <image><width>${width}</width><height>${height}</height><format>R8G8B8</format></image>
+          <clip><near>0.1</near><far>100</far></clip>
+          <camera_info_topic>${info_topic}</camera_info_topic>
+          <optical_frame_id>${optical_frame}</optical_frame_id>
+          <noise><type>gaussian</type><mean>0.0</mean><stddev>0.007</stddev></noise>
+        </camera>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+  <xacro:raw_camera name="optical_flow_camera" link="optical_flow_camera_link"
+    optical_frame="optical_flow_camera_optical_frame" topic="/optical_flow/image_raw"
+    info_topic="/optical_flow/camera_info" width="640" height="480" fps="30" fov="90"/>
+  <xacro:raw_camera name="front_camera" link="front_camera_link"
+    optical_frame="front_camera_optical_frame" topic="/camera/image_raw"
+    info_topic="/camera/camera_info" width="720" height="480" fps="15" fov="60"/>
+
+  <xacro:macro name="imu_axis_noise" params="stddev">
+    <noise type="gaussian"><mean>0</mean><stddev>${stddev}</stddev></noise>
+  </xacro:macro>
+  <gazebo reference="imu_link">
+    <sensor name="drone_imu" type="imu">
+      <always_on>true</always_on><update_rate>200</update_rate>
+      <topic>/imu/data</topic><gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <!-- White noise: rad/s and m/s^2 respectively; no estimator or driver. -->
+        <angular_velocity>
+          <x><xacro:imu_axis_noise stddev="0.0002"/></x>
+          <y><xacro:imu_axis_noise stddev="0.0002"/></y>
+          <z><xacro:imu_axis_noise stddev="0.0002"/></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><xacro:imu_axis_noise stddev="0.017"/></x>
+          <y><xacro:imu_axis_noise stddev="0.017"/></y>
+          <z><xacro:imu_axis_noise stddev="0.017"/></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+  <gazebo reference="altitude_lidar_link">
+    <sensor name="altitude_lidar" type="gpu_lidar">
+      <always_on>true</always_on><update_rate>30</update_rate><visualize>false</visualize>
+      <topic>/lidar/altitude</topic><gz_frame_id>altitude_lidar_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal><samples>1</samples><resolution>1</resolution>
+            <min_angle>0</min_angle><max_angle>0</max_angle></horizontal>
+          <vertical><samples>1</samples><resolution>1</resolution>
+            <min_angle>0</min_angle><max_angle>0</max_angle></vertical>
+        </scan>
+        <range><min>0.05</min><max>30</max><resolution>0.01</resolution></range>
+      </lidar>
+    </sensor>
+  </gazebo>
+</robot>

@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<robot name="my_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- SI units; STL header explicitly declares metres. +X forward, +Y left, +Z up. -->
+  <xacro:arg name="total_mass" default="1.5"/>
+  <xacro:property name="total_mass" value="$(arg total_mass)"/>
+  <xacro:property name="sensor_mass" value="0.01"/>
+  <xacro:property name="body_mass" value="${float(total_mass) - 6 * sensor_mass}"/>
+  <xacro:property name="body_length" value="0.20"/>
+  <xacro:property name="body_width" value="0.20"/>
+  <xacro:property name="body_height" value="0.05"/>
+  <xacro:property name="mesh_scale" value="0.75"/>
+
+  <!-- Measured STL bounds in metres; retain the mesh's original coordinate origin.
+       Scale bounds together with the visual, rather than assuming it is centred. -->
+  <xacro:property name="mesh_min_x" value="${-0.1327817440032959 * mesh_scale}"/>
+  <xacro:property name="mesh_max_x" value="${0.1327817440032959 * mesh_scale}"/>
+  <xacro:property name="mesh_min_y" value="${-0.13254712522029877 * mesh_scale}"/>
+  <xacro:property name="mesh_max_y" value="${0.13254712522029877 * mesh_scale}"/>
+  <xacro:property name="mesh_min_z" value="${-0.02250000089406967 * mesh_scale}"/>
+  <xacro:property name="mesh_max_z" value="${0.029500000178813934 * mesh_scale}"/>
+  <xacro:property name="mesh_center_x" value="${(mesh_min_x + mesh_max_x)/2}"/>
+  <xacro:property name="mesh_center_y" value="${(mesh_min_y + mesh_max_y)/2}"/>
+  <xacro:property name="mesh_center_z" value="${(mesh_min_z + mesh_max_z)/2}"/>
+  <xacro:property name="collision_center_z" value="${mesh_min_z + body_height/2}"/>
+
+  <xacro:macro name="box_inertia" params="mass x y z xyz:='0 0 0'">
+    <inertial>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass*(y*y+z*z)/12}" ixy="0" ixz="0"
+               iyy="${mass*(x*x+z*z)/12}" iyz="0" izz="${mass*(x*x+y*y)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <link name="base_link">
+    <xacro:box_inertia mass="${body_mass}" x="${body_length}" y="${body_width}"
+                       z="${body_height}" xyz="${mesh_center_x} ${mesh_center_y} ${collision_center_z}"/>
+    <visual>
+      <!-- No visual translation: scaled bounds directly define collision placement. -->
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="package://my_robot_pkg/meshes/drone.stl"
+                      scale="${mesh_scale} ${mesh_scale} ${mesh_scale}"/></geometry>
+      <material name="drone_blue"><color rgba="0.616 0.812 0.929 1"/></material>
+    </visual>
+    <collision>
+      <!-- Bottom coincides exactly with the scaled visual minimum Z.
+           The extra collision height extends upward, never below the mesh. -->
+      <origin xyz="${mesh_center_x} ${mesh_center_y} ${collision_center_z}" rpy="0 0 0"/>
+      <geometry><box size="${body_length} ${body_width} ${body_height}"/></geometry>
+    </collision>
+  </link>
+
+  <!-- Each frame receives 10 g of the sensor assembly mass, including optical frames.
+       Gazebo reduces fixed joints to a single rigid body and sums these inertias. -->
+  <xacro:macro name="sensor_frame" params="name parent xyz rpy">
+    <link name="${name}">
+      <xacro:box_inertia mass="${sensor_mass}" x="0.01" y="0.01" z="0.01"/>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/><child link="${name}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+    </joint>
+  </xacro:macro>
+  <!-- Gazebo cameras and zero-angle lidar rays look along local +X.
+       Downward origins are 3 mm below the mesh for unobstructed in-flight views.
+       They have no physical housing/collision; readings at ground contact are unusable. -->
+  <xacro:sensor_frame name="optical_flow_camera_link" parent="base_link"
+                      xyz="${mesh_center_x} ${mesh_center_y} ${mesh_min_z - 0.003}" rpy="0 ${pi/2} 0"/>
+  <xacro:sensor_frame name="optical_flow_camera_optical_frame" parent="optical_flow_camera_link"
+                      xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  <xacro:sensor_frame name="front_camera_link" parent="base_link"
+                      xyz="${mesh_max_x + 0.005} ${mesh_center_y} ${mesh_center_z}" rpy="0 0 0"/>
+  <xacro:sensor_frame name="front_camera_optical_frame" parent="front_camera_link"
+                      xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
+  <xacro:sensor_frame name="imu_link" parent="base_link"
+                      xyz="${mesh_center_x} ${mesh_center_y} ${collision_center_z}" rpy="0 0 0"/>
+  <xacro:sensor_frame name="altitude_lidar_link" parent="base_link"
+                      xyz="${mesh_center_x - 0.045} ${mesh_center_y} ${mesh_min_z - 0.003}" rpy="0 ${pi/2} 0"/>
+
+  <xacro:include filename="$(find my_robot_pkg)/urdf/drone.gazebo.xacro"/>
+</robot>
