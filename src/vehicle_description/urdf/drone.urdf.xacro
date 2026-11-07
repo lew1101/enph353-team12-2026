@@ -61,6 +61,7 @@
       <origin xyz="${xyz}" rpy="${rpy}"/>
     </joint>
   </xacro:macro>
+  
   <!-- Gazebo cameras and zero-angle lidar rays look along local +X.
        Downward origins are 3 mm below the mesh for unobstructed in-flight views.
        They have no physical housing/collision; readings at ground contact are unusable. -->

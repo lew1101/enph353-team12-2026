@@ -5,6 +5,7 @@
   <gazebo>
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
   </gazebo>
+
   <gazebo reference="base_link"><enable_wind>true</enable_wind></gazebo>
 
   <!-- Mounting transforms belong exclusively to the URDF fixed joints.
@@ -26,6 +27,7 @@
       </sensor>
     </gazebo>
   </xacro:macro>
+
   <xacro:raw_camera name="optical_flow_camera" link="optical_flow_camera_link"
     optical_frame="optical_flow_camera_optical_frame" topic="/optical_flow/image_raw"
     info_topic="/optical_flow/camera_info" width="640" height="480" fps="30" fov="90"/>
@@ -36,6 +38,7 @@
   <xacro:macro name="imu_axis_noise" params="stddev">
     <noise type="gaussian"><mean>0</mean><stddev>${stddev}</stddev></noise>
   </xacro:macro>
+
   <gazebo reference="imu_link">
     <sensor name="drone_imu" type="imu">
       <always_on>true</always_on><update_rate>200</update_rate>
@@ -55,6 +58,7 @@
       </imu>
     </sensor>
   </gazebo>
+  
   <gazebo reference="altitude_lidar_link">
     <sensor name="altitude_lidar" type="gpu_lidar">
       <always_on>true</always_on><update_rate>30</update_rate><visualize>false</visualize>
