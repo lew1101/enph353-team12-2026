@@ -2,6 +2,8 @@ build/
 install/
 log/
 
+compile_commands.json
+
 NO_NAME_*.txt
 
 .vscode/*
