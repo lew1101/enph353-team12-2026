@@ -1,0 +1,6 @@
+# Forces (N) and torques (N m) in base_link body axes, held/replaced by the Gazebo adapter.
+- ros_topic_name: /vehicle/wrench_cmd
+  gz_topic_name: /vehicle/wrench_cmd
+  ros_type_name: geometry_msgs/msg/Wrench
+  gz_type_name: gz.msgs.Wrench
+  direction: ROS_TO_GZ

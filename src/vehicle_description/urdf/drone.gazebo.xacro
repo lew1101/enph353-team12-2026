@@ -6,6 +6,16 @@
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
   </gazebo>
 
+  <!-- Model-level actuator: latest body-frame command is held until replaced.
+       Forces and torques are applied at the aggregate centre of mass. -->
+  <gazebo>
+    <plugin filename="libVehicleWrenchAdapter.so" name="vehicle_gazebo::WrenchAdapter">
+      <link_name>base_link</link_name>
+      <topic>/vehicle/wrench_cmd</topic>
+      <command_timeout>0</command_timeout>
+    </plugin>
+  </gazebo>
+
   <gazebo reference="base_link"><enable_wind>true</enable_wind></gazebo>
 
   <!-- Mounting transforms belong exclusively to the URDF fixed joints.

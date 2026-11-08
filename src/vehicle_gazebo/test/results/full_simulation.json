@@ -1,0 +1,134 @@
+{
+  "engine": "ogre2",
+  "counts": {
+    "/camera/image_raw": 243,
+    "/camera/camera_info": 253,
+    "/optical_flow/image_raw": 497,
+    "/optical_flow/camera_info": 502,
+    "/imu/data": 3286,
+    "/lidar/altitude": 502
+  },
+  "rates_sim_hz": {
+    "/camera/image_raw": 13.996529786003471,
+    "/camera/camera_info": 14.574898785425102,
+    "/optical_flow/image_raw": 28.62914862914863,
+    "/optical_flow/camera_info": 28.91774891774892,
+    "/imu/data": 189.11917098445593,
+    "/lidar/altitude": 28.867761452031115
+  },
+  "samples": {
+    "/imu/data": {
+      "frame": "imu_link",
+      "acceleration": [
+        0.9032840727414533,
+        0.021513563827537465,
+        0.06514937709826682
+      ]
+    },
+    "/camera/camera_info": {
+      "frame": "front_camera_optical_frame",
+      "width": 720,
+      "height": 480
+    },
+    "/optical_flow/camera_info": {
+      "frame": "optical_flow_camera_optical_frame",
+      "width": 640,
+      "height": 480
+    },
+    "/lidar/altitude": {
+      "frame": "altitude_lidar_link",
+      "samples": 1,
+      "minimum": 0.05000000074505806,
+      "maximum": 30.0
+    },
+    "/camera/image_raw": {
+      "frame": "front_camera_optical_frame",
+      "width": 720,
+      "height": 480,
+      "encoding": "rgb8",
+      "bytes": 1036800
+    },
+    "/optical_flow/image_raw": {
+      "frame": "optical_flow_camera_optical_frame",
+      "width": 640,
+      "height": 480,
+      "encoding": "rgb8",
+      "bytes": 921600
+    }
+  },
+  "finite_range_min": 0.054952479898929596,
+  "finite_range_max": 5.7915215492248535,
+  "rtf": {
+    "count": 169,
+    "min": 0.0019708531543956654,
+    "mean": 0.9881312850946994,
+    "steady_count": 97,
+    "steady_min": 0.9958417631338583,
+    "steady_mean": 0.9996542470319485
+  },
+  "checks": {
+    "force_bridge": true,
+    "force_lifts_body": true,
+    "all_topics": true,
+    "original_bridge": true,
+    "extra_bridge": true,
+    "one_publisher_per_sensor": true,
+    "single_state_publisher": true,
+    "front_size": true,
+    "down_size": true,
+    "imu_frame": true,
+    "one_lidar_beam": true,
+    "airborne_lidar": true,
+    "npc_models": true
+  },
+  "lift_start_z": 0.008690577907990148,
+  "lift_end_z": 2.4399215540535084,
+  "nodes": [
+    "drone_integration_validation",
+    "robot_state_publisher",
+    "ros_gz_bridge",
+    "move_truck",
+    "move_yoda",
+    "move_pedestrian",
+    "ROS_score_tracker_node",
+    "vehicle_wrench_bridge",
+    "drone_sensor_bridge"
+  ],
+  "dynamic_models": [
+    "anchor",
+    "baby_yoda_npc",
+    "baby_yoda_npc_link",
+    "base_link",
+    "my_robot",
+    "pedestrian_npc",
+    "pedestrian_npc_link",
+    "sphere_1",
+    "sphere_2",
+    "sphere_3",
+    "sphere_4",
+    "sphere_5",
+    "truck_npc",
+    "truck_npc_link",
+    "wind_sock"
+  ],
+  "sensor_publishers": {
+    "/camera/image_raw": [
+      "ros_gz_bridge"
+    ],
+    "/camera/camera_info": [
+      "drone_sensor_bridge"
+    ],
+    "/optical_flow/image_raw": [
+      "drone_sensor_bridge"
+    ],
+    "/optical_flow/camera_info": [
+      "drone_sensor_bridge"
+    ],
+    "/imu/data": [
+      "drone_sensor_bridge"
+    ],
+    "/lidar/altitude": [
+      "drone_sensor_bridge"
+    ]
+  }
+}

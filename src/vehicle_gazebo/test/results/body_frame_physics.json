@@ -1,0 +1,25 @@
+{
+  "initial_acceleration": 0.0,
+  "held_force_acceleration": 2.0000000000000058,
+  "still_held_acceleration": 1.999999999999876,
+  "replacement_acceleration": 0.9999999999999266,
+  "after_invalid_acceleration": 0.9999999999999356,
+  "zero_command_acceleration": -5.822425646456349e-14,
+  "rotation_from_com_force": 0.0,
+  "negative_force_acceleration": -0.999999999999626,
+  "yaw_acceleration": 0.20328884443633266,
+  "zero_torque_acceleration": 1.7690878564831834e-10,
+  "timeout_acceleration": -1.098400006819291e-15,
+  "reset_acceleration": 0.0,
+  "yaw90_body_x_world_y_acceleration": 1.0000000000000004,
+  "yaw90_body_x_world_x_acceleration": 1.6394429909971426e-16,
+  "held_turn_world_x_acceleration": -0.99999999999989,
+  "held_turn_world_y_acceleration": 1.8417392028769378e-16,
+  "pitch90_body_z_world_x_acceleration": 1.0000000000000013,
+  "pitch90_body_z_world_z_acceleration": 4.395453306350523e-15,
+  "yaw90_body_x_world_angular_acceleration": [
+    1.337485342002743e-06,
+    0.19514007355578064,
+    4.2329773542752965e-05
+  ]
+}

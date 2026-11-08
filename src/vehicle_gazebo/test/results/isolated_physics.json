@@ -1,0 +1,14 @@
+{
+  "initial_acceleration": 0.0,
+  "held_force_acceleration": 2.0000000000000044,
+  "still_held_acceleration": 1.999999999999839,
+  "replacement_acceleration": 0.9999999999998824,
+  "after_invalid_acceleration": 0.9999999999999102,
+  "zero_command_acceleration": 1.0544640065465206e-13,
+  "rotation_from_com_force": 0.0,
+  "negative_force_acceleration": -0.9999999999996728,
+  "yaw_acceleration": 0.20328884457283414,
+  "zero_torque_acceleration": 2.491813779470142e-10,
+  "timeout_acceleration": -2.7460000170482216e-16,
+  "reset_acceleration": 0.0
+}
