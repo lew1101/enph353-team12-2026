@@ -1,0 +1,94 @@
+# ENPH 353 Competition Workspace
+
+ROS 2 workspace for the 2026 competition drone. Vehicle packages live in `src/`;
+the competition world, NPCs, and score tracker are provided by the Git submodule
+in `vendor/2026_competition/`.
+
+## Prerequisites
+
+- Ubuntu 24.04 with a graphical desktop for Gazebo and the score tracker.
+- ROS 2 Jazzy installed at `/opt/ros/jazzy`.
+- Gazebo Harmonic, with the ROS and Gazebo apt repositories configured.
+- System Python 3.12 and `uv` for the ROS 2 nodes' Python dependencies.
+
+Run the following commands in Bash. The setup assumes ROS 2 and Gazebo are
+already installed.
+
+## Clone the workspace
+
+```bash
+git clone --recurse-submodules https://github.com/lew1101/enph353-competition-2026.git ~/2026_competition_ws
+cd ~/2026_competition_ws
+```
+
+For an existing clone, initialize the competition assets with:
+
+```bash
+git submodule update --init --recursive
+```
+
+## Python environment
+
+This workspace uses `uv` to managePython dependences for ROS 2 nodes, including CasADi, NumPy, SciPy, and Matplotlib.
+
+Create a virtual environment using the system Python and enable access to
+system packages so nodes can use the apt-installed ROS 2, Gazebo, and Qt bindings:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+uv venv --python /usr/bin/python3.12 --system-wide-packages
+
+source .venv/bin/activate
+uv sync --locked --active
+```
+
+If `.venv` already exists, check that `.venv/pyvenv.cfg` contains
+`include-system-site-packages = true`; otherwise recreate it with the command above.
+
+## Build
+
+```bash
+./build.sh
+```
+
+The script sources ROS 2 Jazzy, builds both `src/` and `vendor/` with
+`colcon build --symlink-install`, and generates a root `compile_commands.json`
+for C++ editor support. It runs colcon with the active Python interpreter so
+Python node entry points use the virtual environment. Rebuild after switching
+to this environment if you previously built with system Python. The compilation
+database step requires `jq`.
+
+## Run the simulation
+
+```bash
+./run.sh
+```
+
+`run.sh` sources the built workspace and launches
+`vehicle_bringup drone_sim.launch.py`. This starts the competition world, drone,
+sensor and wrench bridges, NPCs, and score tracker. Stop it with **Ctrl+C** in
+the launch terminal. The launch does not start an autonomous flight controller.
+
+The default sensor renderer is Ogre2. To try Ogre when troubleshooting rendering:
+
+```bash
+./run.sh render_engine:=ogre
+```
+
+Ogre2 is the tested renderer for the single-beam LiDAR.
+
+In another terminal, source the environment before using ROS commands:
+
+```bash
+cd ~/2026_competition_ws
+
+source /opt/ros/jazzy/setup.bash
+source .venv/bin/activate
+source install/setup.bash
+
+ros2 topic list
+ros2 topic hz /imu/data
+```
+
+The drone bridges include `/imu/data`, `/lidar/altitude`,
+`/optical_flow/image_raw`, and `/vehicle/wrench_cmd`.

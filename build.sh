@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-set -e pipefail
+set -eo pipefail
 
 cd "$(dirname "$0")"
 
-set +u
-source /opt/ros/jazzy/setup.bash 
-set -u
+source /opt/ros/jazzy/setup.bash
+source .venv/bin/activate
 
-colcon build --symlink-install \
+python -m colcon build --symlink-install \
     --base-paths src vendor \
     --cmake-args -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
