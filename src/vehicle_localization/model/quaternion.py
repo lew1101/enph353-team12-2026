@@ -3,6 +3,12 @@ import casadi as ca
 ANGLE_EPS = 1e-4
 
 
+def quatconj(q: ca.SX) -> ca.SX:
+    assert q.shape == (4, 1)
+
+    return ca.vertcat(q[0], -q[1:4])
+
+
 def quatmul(q1: ca.SX, q2: ca.SX) -> ca.SX:
     assert q1.shape == (4, 1)
     assert q2.shape == (4, 1)
@@ -51,3 +57,30 @@ def quatexp(theta: ca.SX) -> ca.SX:
     )
 
     return ca.vertcat(scalar, scale * theta)
+
+
+def quatlog(q: ca.SX) -> ca.SX:
+    assert q.shape == (4, 1)
+
+    w = q[0]
+    v = q[1:4]
+
+    # Choose the shortest rotation
+    sign = ca.if_else(w < 0, -1, 1)
+    w = sign * w
+    v = sign * v
+
+    norm_sq = ca.dot(v, v)
+    small = norm_sq < ANGLE_EPS**2
+
+    # Avoid singularities in the unused branch
+    safe_norm = ca.sqrt(ca.if_else(small, ANGLE_EPS**2, norm_sq))
+
+    # General case
+    scale = ca.if_else(
+        small,
+        2 + norm_sq / 3 + 3 * norm_sq**2 / 20,
+        2 * ca.atan2(safe_norm, w) / safe_norm,
+    )
+
+    return scale * v
