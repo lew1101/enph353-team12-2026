@@ -1,0 +1,6 @@
+Diagnostics:
+    MissingIncludes: Strict
+    Includes:
+        IgnoreHeader:
+            - Eigen/.*
+            - unsupported/Eigen/.*

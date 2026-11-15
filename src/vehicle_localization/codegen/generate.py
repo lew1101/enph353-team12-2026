@@ -11,6 +11,12 @@ from .model import error_state_model, nominal_model
 
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent.parent / "generated"
 
+CODEGEN_OPTIONS = {
+    "with_header": True,
+    "casadi_real": "float",
+    "casadi_int": "int",
+}
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -26,8 +32,8 @@ def main():
 
     # ESKF propagation
     eskf = ca.CodeGenerator(
-        "eskf.c",
-        {"with_header": True},
+        "eskf_codegen.c",
+        CODEGEN_OPTIONS,
     )
 
     eskf.add(nominal_model())
@@ -36,8 +42,8 @@ def main():
 
     # Sensor measurement models
     measurements = ca.CodeGenerator(
-        "measurements.c",
-        {"with_header": True},
+        "measurements_codegen.c",
+        CODEGEN_OPTIONS,
     )
 
     measurements.add(lidar_model())
