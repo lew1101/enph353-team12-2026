@@ -1,19 +1,48 @@
 import casadi as ca
 
+
+class State:
+    POS = slice(0, 3)
+    VEL = slice(3, 6)
+    QUAT = slice(6, 10)
+    GYRO_BIAS = slice(10, 13)
+    ACCEL_BIAS = slice(13, 16)
+    GND_HEIGHT = 16
+
+    DIM = 17
+
+
+class ErrorState:
+    POS = slice(0, 3)
+    VEL = slice(3, 6)
+    ATT = slice(6, 9)
+    GYRO_BIAS = slice(9, 12)
+    ACCEL_BIAS = slice(12, 15)
+    GND_HEIGHT = 15
+
+    DIM = 16
+
+
+class IMU:
+    GYRO = slice(0, 3)
+    ACCEL = slice(3, 6)
+
+    DIM = 6
+
+
+class ProcessNoise:
+    IMU = slice(0, 6)
+    GYRO_BIAS = slice(6, 9)
+    ACCEL_BIAS = slice(9, 12)
+    GND_HEIGHT = 12
+
+    DIM = 13
+
+
 # Nominal state
-p = ca.SX.sym("p", 3)
-v = ca.SX.sym("v", 3)
-q = ca.SX.sym("q", 4)
-bw = ca.SX.sym("bw", 3)
-ba = ca.SX.sym("ba", 3)
-
-x = ca.vertcat(p, v, q, bw, ba)  # state vector
-
-# IMU measurements
-w_meas = ca.SX.sym("w_meas", 3)
-a_meas = ca.SX.sym("a_meas", 3)
-
-u = ca.vertcat(w_meas, a_meas)  # imu measurement
+x = ca.SX.sym("x", State.DIM)
+dx = ca.SX.sym("dx", ErrorState.DIM)
+u = ca.SX.sym("u", IMU.DIM)
 
 # Parameters
 g = ca.SX.sym("g", 3)

@@ -1,10 +1,20 @@
 import casadi as ca
 
 from .geometry.quaternion import quat2rot, quatexp, quatmul
-from .state import a_meas, ba, bw, dt, g, p, q, u, v, w_meas, x
+from .state import IMU, State, dt, g, u, x
 
 
 def nominal_model() -> ca.Function:
+    p = x[State.POS]
+    v = x[State.VEL]
+    q = x[State.QUAT]
+    bw = x[State.GYRO_BIAS]
+    ba = x[State.ACCEL_BIAS]
+    hg = x[State.GND_HEIGHT]
+
+    w_meas = u[IMU.GYRO]
+    a_meas = u[IMU.ACCEL]
+
     w_nom = w_meas - bw
     a_nom = a_meas - ba
 
@@ -19,6 +29,7 @@ def nominal_model() -> ca.Function:
         q_next,
         bw,
         ba,
+        hg,
     )
 
     return ca.Function(
