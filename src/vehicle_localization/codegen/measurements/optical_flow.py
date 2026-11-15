@@ -71,7 +71,7 @@ def optical_flow_model() -> ca.Function:
     return ca.Function(
         "optical_flow_measurement",
         [x, u, R_BC, r_BC],
-        [z_hat, H],
+        [z_hat, ca.densify(H)],
         ["x", "u", "R_BC", "r_BC"],
         ["z_hat", "H"],
     )

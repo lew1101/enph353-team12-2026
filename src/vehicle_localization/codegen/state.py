@@ -31,7 +31,8 @@ class IMU:
 
 
 class ProcessNoise:
-    IMU = slice(0, 6)
+    GYRO = slice(0, 3)
+    ACCEL = slice(3, 6)
     GYRO_BIAS = slice(6, 9)
     ACCEL_BIAS = slice(9, 12)
     GND_HEIGHT = 12
@@ -43,6 +44,7 @@ class ProcessNoise:
 x = ca.SX.sym("x", State.DIM)
 dx = ca.SX.sym("dx", ErrorState.DIM)
 u = ca.SX.sym("u", IMU.DIM)
+n = ca.SX.sym("n", ProcessNoise.DIM)
 
 # Parameters
 g = ca.SX.sym("g", 3)

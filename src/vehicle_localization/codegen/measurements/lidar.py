@@ -47,7 +47,7 @@ def lidar_model() -> ca.Function:
     return ca.Function(
         "lidar_measurement",
         [x, r_body_lidar],
-        [z_hat, H],
+        [z_hat, ca.densify(H)],
         ["x", "t_body_lidar"],
         ["z_hat", "H"],
     )
