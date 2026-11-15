@@ -1,8 +1,8 @@
 import casadi as ca
 
-from ..geometry.quaternion import quatconj, quatexp, quatlog, quatmul
-from ..state import ErrorState, ProcessNoise, State, dt, dx, g, u, x
-from .nominal import nominal_model
+from ..geometry.quaternion import quat2rot, quatconj, quatexp, quatlog, quatmul
+from ..geometry.so3 import right_jacobian, skewsym
+from ..state import IMU, ErrorState, ProcessNoise, State, dt, dx, n, u, x
 
 
 def boxplus(x: ca.SX, dx: ca.SX) -> ca.SX:
@@ -36,53 +36,65 @@ def boxminus(x1: ca.SX, x2: ca.SX) -> ca.SX:
 
 
 def error_state_model() -> ca.Function:
-    # Nominal propagation
-    propogate = nominal_model()
-    x_next = propogate(x, u, g, dt)
+    # Nominal state
+    q = x[State.QUAT]
+    bw = x[State.GYRO_BIAS]
+    ba = x[State.ACCEL_BIAS]
 
-    # State-transition Jacobian
-    x_perturbed_next = propogate(boxplus(x, dx), u, g, dt)
-    dx_next = boxminus(x_perturbed_next, x_next)
+    dp = dx[ErrorState.POS]
+    dv = dx[ErrorState.VEL]
+    dtheta = dx[ErrorState.ATT]
+    dbw = dx[ErrorState.GYRO_BIAS]
+    dba = dx[ErrorState.ACCEL_BIAS]
+    dhg = dx[ErrorState.GND_HEIGHT]
 
-    F = ca.substitute(
-        ca.jacobian(dx_next, dx),
-        dx,
-        ca.SX.zeros(ErrorState.DIM, 1),
+    nw = n[ProcessNoise.GYRO]
+    na = n[ProcessNoise.ACCEL]
+    nbw = n[ProcessNoise.GYRO_BIAS]
+    nba = n[ProcessNoise.ACCEL_BIAS]
+    nhg = n[ProcessNoise.GND_HEIGHT]
+
+    # Bias-corrected IMU measurements
+    w_nom = u[IMU.GYRO] - bw
+    a_nom = u[IMU.ACCEL] - ba
+
+    phi = w_nom * dt
+
+    # Midpoint rotation
+    q_mid = quatmul(q, quatexp(phi / 2))
+    R_mid = quat2rot(q_mid)
+
+    # SO(3) Jacobians
+    R_half_inv = quat2rot(quatexp(-phi / 2))
+    R_full_inv = quat2rot(quatexp(-phi))
+
+    Jr_half = right_jacobian(phi / 2)
+    Jr_full = right_jacobian(phi)
+
+    # Midpoint attitude error
+    dtheta_mid = R_half_inv @ dtheta - Jr_half @ (dbw + nw) * dt / 2
+
+    # World-frame acceleration error
+    da_world = -R_mid @ (skewsym(a_nom) @ dtheta_mid + dba + na)
+
+    # Error-state propagation
+    dx_next = ca.vertcat(
+        dp + dv * dt + 0.5 * da_world * dt**2,
+        dv + da_world * dt,
+        R_full_inv @ dtheta - Jr_full @ (dbw + nw) * dt,
+        dbw + nbw,
+        dba + nba,
+        dhg + nhg,
     )
 
-    # Process noise
-    n = ca.SX.sym("n", ProcessNoise.DIM)
-
-    n_imu = n[ProcessNoise.IMU]
-    n_bw = n[ProcessNoise.GYRO_BIAS]
-    n_ba = n[ProcessNoise.ACCEL_BIAS]
-    n_hg = n[ProcessNoise.GND_HEIGHT]
-
-    # Noise-input Jacobian
-    x_noisy_next = propogate(x, u - n_imu, g, dt)
-
-    # Bias random-walk increments
-    x_noisy_next = ca.vertcat(
-        x_noisy_next[State.POS],
-        x_noisy_next[State.VEL],
-        x_noisy_next[State.QUAT],
-        x_noisy_next[State.GYRO_BIAS] + n_bw,
-        x_noisy_next[State.ACCEL_BIAS] + n_ba,
-        x_noisy_next[State.GND_HEIGHT] + n_hg,
-    )
-
-    dx_noisy_next = boxminus(x_noisy_next, x_next)
-
-    G = ca.substitute(
-        ca.jacobian(dx_noisy_next, n),
-        n,
-        ca.SX.zeros(ProcessNoise.DIM, 1),
-    )
+    # Jacobians
+    F = ca.jacobian(dx_next, dx)
+    G = ca.jacobian(dx_next, n)
 
     return ca.Function(
         "error_state_jacobians",
-        [x, u, g, dt],
-        [F, G],
-        ["x", "u", "g", "dt"],
+        [x, u, dt],
+        [ca.densify(F), ca.densify(G)],
+        ["x", "u", "dt"],
         ["F", "G"],
     )
