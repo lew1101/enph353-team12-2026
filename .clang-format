@@ -1,16 +1,15 @@
 ---
 BasedOnStyle: LLVM
 ColumnLimit: 100
+PointerAlignment: Left
 IndentWidth: 4
 InsertNewlineAtEOF: true
 AlignEscapedNewlines: Left
 AllowShortBlocksOnASingleLine: Never
 AllowShortCaseLabelsOnASingleLine: false
 AllowShortEnumsOnASingleLine: false
-AllowShortFunctionsOnASingleLine: None
+AllowShortFunctionsOnASingleLine: Inline
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
-BreakBeforeBraces: Linux
 InsertBraces: true
 IndentGotoLabels: false
-ReflowComments: Never
