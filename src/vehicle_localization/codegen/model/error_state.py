@@ -1,8 +1,8 @@
 import casadi as ca
 
-from .geometry.quaternion import quatconj, quatexp, quatlog, quatmul
+from ..geometry.quaternion import quatconj, quatexp, quatlog, quatmul
+from ..state import ErrorState, ProcessNoise, State, dt, dx, g, u, x
 from .nominal import nominal_model
-from .state import ErrorState, ProcessNoise, State, dt, dx, g, u, x
 
 
 def boxplus(x: ca.SX, dx: ca.SX) -> ca.SX:
@@ -35,7 +35,7 @@ def boxminus(x1: ca.SX, x2: ca.SX) -> ca.SX:
     )
 
 
-def error_nominal_model() -> ca.Function:
+def error_state_model() -> ca.Function:
     # Nominal propagation
     propogate = nominal_model()
     x_next = propogate(x, u, g, dt)

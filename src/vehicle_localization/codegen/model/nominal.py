@@ -1,7 +1,7 @@
 import casadi as ca
 
-from .geometry.quaternion import quat2rot, quatexp, quatmul
-from .state import IMU, State, dt, g, u, x
+from ..geometry.quaternion import quat2rot, quatexp, quatmul
+from ..state import IMU, State, dt, g, u, x
 
 
 def nominal_model() -> ca.Function:
