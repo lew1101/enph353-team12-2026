@@ -1,6 +1,6 @@
 import casadi as ca
 
-from .quaternion import quat2rot, quatexp, quatmul
+from .geometry.quaternion import quat2rot, quatexp, quatmul
 from .state import a_meas, ba, bw, dt, g, p, q, u, v, w_meas, x
 
 
