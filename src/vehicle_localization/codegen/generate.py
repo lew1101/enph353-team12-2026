@@ -3,7 +3,6 @@
 import argparse
 import os
 from pathlib import Path
-from shutil import move
 
 import casadi as ca
 
@@ -25,30 +24,25 @@ def main():
     output_dir: Path = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    src_dir = output_dir / "src"
-    include_dir = output_dir / "include"
+    # ESKF propagation
+    eskf = ca.CodeGenerator(
+        "eskf.c",
+        {"with_header": True},
+    )
 
-    src_dir.mkdir(parents=True, exist_ok=True)
-    include_dir.mkdir(parents=True, exist_ok=True)
+    eskf.add(nominal_model())
+    eskf.add(error_state_model())
+    eskf.generate(str(output_dir) + os.sep)
 
-    models = [
-        nominal_model(),
-        error_state_model(),
-        lidar_model(),
-        optical_flow_model(),
-    ]
+    # Sensor measurement models
+    measurements = ca.CodeGenerator(
+        "measurements.c",
+        {"with_header": True},
+    )
 
-    for model in models:
-        name = model.name()
-
-        generator = ca.CodeGenerator(f"{name}.c", {"with_header": True})
-        generator.add(model)
-        generator.generate(str(src_dir) + os.sep)
-
-        move(
-            str(src_dir / f"{name}.h"),
-            str(include_dir / f"{name}.h"),
-        )
+    measurements.add(lidar_model())
+    measurements.add(optical_flow_model())
+    measurements.generate(str(output_dir) + os.sep)
 
 
 if __name__ == "__main__":
