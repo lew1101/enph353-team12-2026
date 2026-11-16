@@ -3,6 +3,12 @@ import casadi as ca
 ANGLE_EPS = 1e-4
 
 
+def quatnormalize(q: ca.SX) -> ca.SX:
+    assert q.shape == (4, 1)
+
+    return q / ca.sqrt(ca.sumsqr(q))
+
+
 def quatconj(q: ca.SX) -> ca.SX:
     assert q.shape == (4, 1)
 
