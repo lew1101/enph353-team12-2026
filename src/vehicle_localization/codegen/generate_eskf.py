@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 import argparse
 import os
 from pathlib import Path
@@ -21,6 +19,7 @@ CODEGEN_OPTIONS = {
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
+        "-o",
         "--output-dir",
         type=Path,
         default=DEFAULT_OUTPUT_DIR,

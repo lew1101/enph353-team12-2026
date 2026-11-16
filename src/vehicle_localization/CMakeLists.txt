@@ -16,15 +16,19 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 # -----------------------------
 
 set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(GENERATED_PRIVATE_DIR "${GENERATED_DIR}/private")
+set(GENERATED_PUBLIC_ROOT "${GENERATED_DIR}/public")
+set(GENERATED_PUBLIC_DIR "${GENERATED_PUBLIC_ROOT}/${PROJECT_NAME}")
 
 set(GENERATED_SOURCES
-  "${GENERATED_DIR}/eskf_codegen.c"
-  "${GENERATED_DIR}/measurements_codegen.c"
+  "${GENERATED_PRIVATE_DIR}/eskf_codegen.c"
+  "${GENERATED_PRIVATE_DIR}/measurements_codegen.c"
 )
 
 set(GENERATED_HEADERS
-  "${GENERATED_DIR}/eskf_codegen.h"
-  "${GENERATED_DIR}/measurements_codegen.h"
+  "${GENERATED_PRIVATE_DIR}/eskf_codegen.h"
+  "${GENERATED_PRIVATE_DIR}/measurements_codegen.h"
+  "${GENERATED_PUBLIC_DIR}/state_indices.h"
 )
 
 file(GLOB_RECURSE CODEGEN_SOURCES CONFIGURE_DEPENDS
@@ -34,9 +38,16 @@ file(GLOB_RECURSE CODEGEN_SOURCES CONFIGURE_DEPENDS
 add_custom_command(
   OUTPUT ${GENERATED_SOURCES} ${GENERATED_HEADERS}
 
-  COMMAND "${CMAKE_COMMAND}" -E make_directory "${GENERATED_DIR}"
-  COMMAND "${Python3_EXECUTABLE}" -m codegen.generate
-          --output-dir "${GENERATED_DIR}"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory 
+          "${GENERATED_PRIVATE_DIR}"
+          "${GENERATED_PUBLIC_DIR}"
+
+
+  COMMAND "${Python3_EXECUTABLE}" -m codegen.generate_eskf
+          --output-dir "${GENERATED_PRIVATE_DIR}"
+
+  COMMAND "${Python3_EXECUTABLE}" -m codegen.generate_indices
+          --output-dir "${GENERATED_PUBLIC_DIR}"
 
   DEPENDS ${CODEGEN_SOURCES}
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -49,7 +60,7 @@ add_library(eskf_generated STATIC
 )
 
 target_include_directories(eskf_generated PRIVATE
-  "${GENERATED_DIR}"
+  "${GENERATED_PRIVATE_DIR}"
 )
 
 # -----------------------------
@@ -63,9 +74,10 @@ add_library(eskf STATIC
 target_include_directories(eskf
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${GENERATED_PUBLIC_ROOT}>
     $<INSTALL_INTERFACE:include>
   PRIVATE
-    "${GENERATED_DIR}"
+    "${GENERATED_PRIVATE_DIR}"
 )
 
 target_link_libraries(eskf
@@ -92,6 +104,11 @@ install(
 install(
   DIRECTORY include/
   DESTINATION include
+)
+
+install(
+  FILES "${GENERATED_PUBLIC_DIR}/state_indices.h"
+  DESTINATION include/${PROJECT_NAME}
 )
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
