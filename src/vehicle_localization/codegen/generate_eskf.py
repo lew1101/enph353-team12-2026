@@ -16,6 +16,22 @@ CODEGEN_OPTIONS = {
 }
 
 
+def generate(output_dir: Path) -> None:
+    output_dir = output_dir.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    eskf = ca.CodeGenerator("eskf_codegen.c", CODEGEN_OPTIONS)
+    eskf.add(nominal_model())
+    eskf.add(error_state_model())
+    eskf.add(injection_model())
+    eskf.generate(str(output_dir) + os.sep)
+
+    measurements = ca.CodeGenerator("measurements_codegen.c", CODEGEN_OPTIONS)
+    measurements.add(lidar_model())
+    measurements.add(optical_flow_model())
+    measurements.generate(str(output_dir) + os.sep)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -26,29 +42,7 @@ def main():
     )
     args = parser.parse_args()
 
-    output_dir: Path = args.output_dir.resolve()
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    # ESKF propagation
-    eskf = ca.CodeGenerator(
-        "eskf_codegen.c",
-        CODEGEN_OPTIONS,
-    )
-
-    eskf.add(nominal_model())
-    eskf.add(error_state_model())
-    eskf.add(injection_model())
-    eskf.generate(str(output_dir) + os.sep)
-
-    # Sensor measurement models
-    measurements = ca.CodeGenerator(
-        "measurements_codegen.c",
-        CODEGEN_OPTIONS,
-    )
-
-    measurements.add(lidar_model())
-    measurements.add(optical_flow_model())
-    measurements.generate(str(output_dir) + os.sep)
+    generate(args.output_dir)
 
 
 if __name__ == "__main__":
