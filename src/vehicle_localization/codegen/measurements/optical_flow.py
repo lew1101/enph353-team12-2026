@@ -10,8 +10,8 @@ def predict_optical_flow(
     u: ca.SX,
     R_BC: ca.SX,  # camera to body
     r_BC_m: ca.SX,  # camera offset
-) -> ca.SX:
-    """Predict normalized image-center optical flow (1/s)."""
+) -> tuple[ca.SX, ca.SX]:
+    """Return normalized image-center optical flow (1/s) and optical-axis depth."""
     p = x[State.POS]
     v = x[State.VEL]
     q = x[State.QUAT]
@@ -42,10 +42,11 @@ def predict_optical_flow(
     depth = (hg - p_WC[2]) / d_W[2]
 
     # Normalized image-center optical flow
-    return ca.vertcat(
+    flow = ca.vertcat(
         -v_C[0] / depth - w_C[1],
         -v_C[1] / depth + w_C[0],
     )
+    return flow, depth
 
 
 def optical_flow_model() -> ca.Function:
@@ -57,10 +58,10 @@ def optical_flow_model() -> ca.Function:
     dx = ca.SX.sym("dx", ErrorState.DIM)
 
     # Predicted measurement
-    z_hat = predict_optical_flow(x, u, R_BC, r_BC)
+    z_hat, depth = predict_optical_flow(x, u, R_BC, r_BC)
 
     # Measurement Jacobian
-    z_perturbed = predict_optical_flow(boxplus(x, dx), u, R_BC, r_BC)
+    z_perturbed, _ = predict_optical_flow(boxplus(x, dx), u, R_BC, r_BC)
 
     H = ca.substitute(
         ca.jacobian(z_perturbed, dx),
@@ -71,7 +72,7 @@ def optical_flow_model() -> ca.Function:
     return ca.Function(
         "optical_flow_measurement",
         [x, u, R_BC, r_BC],
-        [z_hat, ca.densify(H)],
+        [z_hat, ca.densify(H), depth],
         ["x", "u", "R_BC", "r_BC"],
-        ["z_hat", "H"],
+        ["z_hat", "H", "depth"],
     )
