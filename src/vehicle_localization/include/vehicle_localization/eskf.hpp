@@ -1,6 +1,9 @@
 #pragma once
 
 #include <Eigen/Core>
+#include <limits>
+
+#include "vehicle_localization/state_indices.h"
 
 namespace vehicle_localization {
 
@@ -9,29 +12,30 @@ class ESKF {
     // Must match codegen/state.py and the generated CasADi scalar type.
     using Scalar = float;
 
-    static constexpr int STATE_DIM = 17;
-    static constexpr int ERROR_DIM = 16;
-    static constexpr int NOISE_DIM = 13;
-    static constexpr int IMU_DIM = 6;
-
     // Nominal state: [p(3), v(3), q_wxyz(4), gyro_bias(3), accel_bias(3), ground_height(1)]
     // Error state:   [dp(3), dv(3), dtheta(3), db_g(3), db_a(3), dh(1)]
     // IMU:           [gyro(3), accel(3)]
     using State = Eigen::Matrix<Scalar, STATE_DIM, 1>;
-    using ErrorState = Eigen::Matrix<Scalar, ERROR_DIM, 1>;
-    using Covariance = Eigen::Matrix<Scalar, ERROR_DIM, ERROR_DIM>;
-    using NoiseCovariance = Eigen::Matrix<Scalar, NOISE_DIM, NOISE_DIM>;
+    using ErrorState = Eigen::Matrix<Scalar, ERROR_STATE_DIM, 1>;
     using Imu = Eigen::Matrix<Scalar, IMU_DIM, 1>;
+
+    using ErrorStateCovariance = Eigen::Matrix<Scalar, ERROR_STATE_DIM, ERROR_STATE_DIM>;
+    using ProcessNoiseCovariance = Eigen::Matrix<Scalar, PROCESS_NOISE_DIM, PROCESS_NOISE_DIM>;
+
+    template <int N> using Measurement = Eigen::Matrix<Scalar, N, 1>;
+    template <int N> using Innovation = Eigen::Matrix<Scalar, N, 1>;
+    template <int N> using MeasurementJacobian = Eigen::Matrix<Scalar, N, ERROR_STATE_DIM>;
+    template <int N> using MeasurementCovariance = Eigen::Matrix<Scalar, N, N>;
+
     using Rotation3 = Eigen::Matrix<Scalar, 3, 3>;
     using Vector3 = Eigen::Matrix<Scalar, 3, 1>;
 
-    using LidarJacobian = Eigen::Matrix<Scalar, 1, ERROR_DIM>;
-    using Flow = Eigen::Matrix<Scalar, 2, 1>;
-    using FlowJacobian = Eigen::Matrix<Scalar, 2, ERROR_DIM>;
-    using FlowCovariance = Eigen::Matrix<Scalar, 2, 2>;
-
-    ESKF(const State& initial_state, const Covariance& initial_covariance,
-         const NoiseCovariance& process_noise)
+    // initial_state must contain a unit quaternion; initial_covariance must be
+    // symmetric positive semidefinite. Q describes the noise vector in codegen:
+    // sampled gyro/accel noise, followed by per-step bias/ground-height increments.
+    // Convert continuous-time noise densities to these variances for the timestep.
+    ESKF(const State& initial_state, const ErrorStateCovariance& initial_covariance,
+         const ProcessNoiseCovariance& process_noise)
         : x_{initial_state}, P_{initial_covariance}, Q_{process_noise} {}
 
     ~ESKF() = default;
@@ -42,26 +46,29 @@ class ESKF {
     ESKF& operator=(ESKF&&) = delete;
 
     bool predict(const Imu& imu, const Vector3& gravity, Scalar dt);
-    bool updateLidar(Scalar measured_range, Scalar variance);
-    bool updateOpticalFlow(const Flow& measured, const Imu& imu, const Rotation3& R_BC,
-                           const Vector3& r_BC, const FlowCovariance& R);
 
-    inline void setProcessNoise(const NoiseCovariance& process_noise) { Q_ = process_noise; }
+    // Positive-definite measurement covariance and valid mounting rotations are
+    // caller contracts. An infinite NIS threshold disables innovation gating.
+    bool updateLidar(Scalar measured_range, Scalar variance,
+                     const Vector3& r_body_lidar = Vector3::Zero(),
+                     Scalar nis_threshold = std::numeric_limits<Scalar>::infinity());
+    // measured is normalized image-center flow (1/s); R_BC maps camera to body.
+    bool updateOpticalFlow(const Measurement<2>& measured, const Imu& imu, const Rotation3& R_BC,
+                           const Vector3& r_BC, const MeasurementCovariance<2>& R,
+                           Scalar nis_threshold = std::numeric_limits<Scalar>::infinity());
+
+    inline void setProcessNoise(const ProcessNoiseCovariance& process_noise) { Q_ = process_noise; }
     inline const State& state() const { return x_; }
-    inline const Covariance& covariance() const { return P_; }
+    inline const ErrorStateCovariance& covariance() const { return P_; }
 
   private:
-    template <int MEAS_DIM>
-    bool correct(const Eigen::Matrix<Scalar, MEAS_DIM, 1>& innovation,
-                 const Eigen::Matrix<Scalar, MEAS_DIM, ERROR_DIM>& H,
-                 const Eigen::Matrix<Scalar, MEAS_DIM, MEAS_DIM>& R);
-
-    void injectError(const ErrorState& dx);
-    void normalizeQuaternion();
+    template <int N>
+    bool correct(const Innovation<N>& innovation, const MeasurementJacobian<N>& H,
+                 const MeasurementCovariance<N>& R, Scalar nis_threshold);
 
     State x_;
-    Covariance P_;
-    NoiseCovariance Q_;
+    ErrorStateCovariance P_;
+    ProcessNoiseCovariance Q_;
 };
 
 } // namespace vehicle_localization
