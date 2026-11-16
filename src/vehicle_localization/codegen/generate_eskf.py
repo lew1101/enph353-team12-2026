@@ -5,7 +5,7 @@ from pathlib import Path
 import casadi as ca
 
 from .measurements import lidar_model, optical_flow_model
-from .model import error_state_model, nominal_model
+from .model import error_state_model, injection_model, nominal_model
 
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent.parent / "generated"
 
@@ -37,6 +37,7 @@ def main():
 
     eskf.add(nominal_model())
     eskf.add(error_state_model())
+    eskf.add(injection_model())
     eskf.generate(str(output_dir) + os.sep)
 
     # Sensor measurement models
