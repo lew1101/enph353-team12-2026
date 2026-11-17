@@ -2,5 +2,6 @@ Diagnostics:
     MissingIncludes: Strict
     Includes:
         IgnoreHeader:
+            - rclcpp/.*
             - Eigen/.*
             - unsupported/Eigen/.*
