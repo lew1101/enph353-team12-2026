@@ -241,7 +241,7 @@
                   "type": "repr"
                 },
                 "topic": {
-                  "repr": "''",
+                  "repr": "'/camera/image_raw'",
                   "type": "repr"
                 },
                 "zoom1": {
@@ -312,7 +312,7 @@
                   "type": "repr"
                 },
                 "topic": {
-                  "repr": "''",
+                  "repr": "'/optical_flow/image_raw'",
                   "type": "repr"
                 },
                 "zoom1": {
