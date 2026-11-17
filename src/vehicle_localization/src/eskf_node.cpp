@@ -8,9 +8,10 @@
 #include <variant>
 #include <vector>
 
+#include <rclcpp/rclcpp.hpp>
+
 #include <geometry_msgs/msg/vector3_stamped.hpp>
 #include <nav_msgs/msg/odometry.hpp>
-#include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
 
@@ -246,10 +247,6 @@ class ESKFNode : public rclcpp::Node {
         return result;
     }
 
-    static int64_t timestampNs(const builtin_interfaces::msg::Time& stamp) {
-        return int64_t(stamp.sec) * 1000000000LL + stamp.nanosec;
-    }
-
     bool frameMatches(const std::string& actual, const std::string& expected) {
         if (actual == expected) {
             return true;
@@ -264,6 +261,7 @@ class ESKFNode : public rclcpp::Node {
 
     void initialize(const sensor_msgs::msg::Imu& msg, int64_t stamp_ns) {
         resetRuntime();
+
         ESKF::State state = config_.initial.state;
         Eigen::Quaternionf q(state(STATE_QUAT_OFFSET), state(STATE_QUAT_OFFSET + 1),
                              state(STATE_QUAT_OFFSET + 2), state(STATE_QUAT_OFFSET + 3));
@@ -313,7 +311,7 @@ class ESKFNode : public rclcpp::Node {
             return;
         }
 
-        processImuSample(msg, sample, timestampNs(msg.header.stamp));
+        processImuSample(msg, sample, rclcpp::Time(msg.header.stamp).nanoseconds());
     }
 
     void processImuSample(const sensor_msgs::msg::Imu& msg, const ESKF::Imu& sample,
@@ -401,7 +399,7 @@ class ESKFNode : public rclcpp::Node {
             return;
         }
 
-        submit({timestampNs(msg.header.stamp), LidarMeasurement{msg.ranges[0]}});
+        submit({rclcpp::Time(msg.header.stamp).nanoseconds(), LidarMeasurement{msg.ranges[0]}});
     }
 
     void onOpticalFlow(const geometry_msgs::msg::Vector3Stamped& msg) {
@@ -410,7 +408,7 @@ class ESKFNode : public rclcpp::Node {
             return;
         }
 
-        submit({timestampNs(msg.header.stamp), OpticalFlowMeasurement{flow}});
+        submit({rclcpp::Time(msg.header.stamp).nanoseconds(), OpticalFlowMeasurement{flow}});
     }
 
     Eigen::Quaternionf orientation() const {
