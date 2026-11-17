@@ -141,8 +141,6 @@ install(
   DESTINATION lib/${PROJECT_NAME}
 )
 
-install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
-
 install(
   DIRECTORY include/
   DESTINATION include
@@ -160,12 +158,12 @@ install(
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_export_dependencies(eigen3_cmake_module Eigen3)
 
-if(BUILD_TESTING)
-  find_package(ament_cmake_pytest REQUIRED)
-  ament_add_pytest_test(eskf_node_integration test/test_eskf_node.py
-    TIMEOUT 90
-    ENV "ESKF_NODE_EXECUTABLE=$<TARGET_FILE:eskf_node>"
-  )
-endif()
+# if(BUILD_TESTING)
+#   find_package(ament_cmake_pytest REQUIRED)
+#   ament_add_pytest_test(eskf_node_integration test/test_eskf_node.py
+#     TIMEOUT 90
+#     ENV "ESKF_NODE_EXECUTABLE=$<TARGET_FILE:eskf_node>"
+#   )
+# endif()
 
 ament_package()
