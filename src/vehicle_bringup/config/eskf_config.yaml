@@ -24,8 +24,8 @@ eskf_node:
     initial_ground_height_variance: 0.0001
 
     # Fixed mounts from drone.urdf.xacro; R_BC maps optical-frame vectors to body.
-    lidar_offset: [-0.045, 0.0, -0.019875]
-    camera_offset: [0.0, 0.0, -0.019875]
+    lidar_offset: [-0.012, 0.0, -0.01425]
+    camera_offset: [0.0, 0.0, -0.01425]
     camera_to_body: [0.0, -1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, -1.0]
     max_imu_dt: 0.1
     max_measurement_delay: 0.02

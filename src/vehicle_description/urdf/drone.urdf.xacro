@@ -5,10 +5,11 @@
   <xacro:property name="total_mass" value="$(arg total_mass)"/>
   <xacro:property name="sensor_mass" value="0.01"/>
   <xacro:property name="body_mass" value="${float(total_mass) - 6 * sensor_mass}"/>
-  <xacro:property name="body_length" value="0.20"/>
-  <xacro:property name="body_width" value="0.20"/>
-  <xacro:property name="body_height" value="0.05"/>
-  <xacro:property name="mesh_scale" value="0.75"/>
+  <xacro:property name="mesh_scale" value="0.50"/>
+  <xacro:property name="body_length" value="${0.20 * mesh_scale / 0.75}"/>
+  <xacro:property name="body_width" value="${0.20 * mesh_scale / 0.75}"/>
+  <xacro:property name="body_height" value="${0.05 * mesh_scale / 0.75}"/>
+  <xacro:property name="landing_height" value="0.024"/>
 
   <!-- Measured STL bounds in metres; retain the mesh's original coordinate origin.
        Scale bounds together with the visual, rather than assuming it is centred. -->
@@ -22,6 +23,12 @@
   <xacro:property name="mesh_center_y" value="${(mesh_min_y + mesh_max_y)/2}"/>
   <xacro:property name="mesh_center_z" value="${(mesh_min_z + mesh_max_z)/2}"/>
   <xacro:property name="collision_center_z" value="${mesh_min_z + body_height/2}"/>
+  <!-- Central CAD body spans z=0..0.015 m, x=+-0.0402 m at y=0,
+       before scaling. Mount prisms overlap that solid, not the rotor bounds. -->
+  <xacro:property name="down_sensor_z" value="${mesh_min_z - 0.003}"/>
+  <xacro:property name="front_sensor_x" value="${0.0402 * mesh_scale + 0.006}"/>
+  <xacro:property name="front_sensor_z" value="${0.0075 * mesh_scale}"/>
+  <xacro:property name="lidar_x" value="-0.012"/>
 
   <xacro:macro name="box_inertia" params="mass x y z xyz:='0 0 0'">
     <inertial>
@@ -35,19 +42,62 @@
   <link name="base_link">
     <xacro:box_inertia mass="${body_mass}" x="${body_length}" y="${body_width}"
                        z="${body_height}" xyz="${mesh_center_x} ${mesh_center_y} ${collision_center_z}"/>
-    <visual>
-      <!-- No visual translation: scaled bounds directly define collision placement. -->
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="package://vehicle_description/meshes/drone.stl"
-                      scale="${mesh_scale} ${mesh_scale} ${mesh_scale}"/></geometry>
-      <material name="drone_blue"><color rgba="0.616 0.812 0.929 1"/></material>
-    </visual>
+    <!-- Split the original mesh by paint region, retaining its origin and scale.
+         Regenerate these parts with scripts/generate_drone_meshes.py. -->
+    <xacro:macro name="painted_mesh" params="part rgba">
+      <visual name="${part}">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://vehicle_description/meshes/drone_${part}.stl"
+                        scale="${mesh_scale} ${mesh_scale} ${mesh_scale}"/></geometry>
+        <material name="drone_${part}"><color rgba="${rgba}"/></material>
+      </visual>
+    </xacro:macro>
+    <xacro:painted_mesh part="front" rgba="0.0 0.85 1.0 1"/>
+    <xacro:painted_mesh part="rear" rgba="1.0 0.30 0.015 1"/>
+    <xacro:painted_mesh part="blades" rgba="0.42 0.48 0.55 1"/>
     <collision>
       <!-- Bottom coincides exactly with the scaled visual minimum Z.
            The extra collision height extends upward, never below the mesh. -->
       <origin xyz="${mesh_center_x} ${mesh_center_y} ${collision_center_z}" rpy="0 0 0"/>
       <geometry><box size="${body_length} ${body_width} ${body_height}"/></geometry>
     </collision>
+    <!-- Feet leave the downward camera 21 mm above the ground at rest.
+         Keep them outside its 90-degree field of view. Their mass is included
+         in body_mass; they are geometry on the same rigid link. -->
+    <xacro:macro name="landing_foot" params="x y">
+      <visual>
+        <origin xyz="${x} ${y} ${mesh_min_z - landing_height/2}"/>
+        <geometry><box size="0.006 0.006 ${landing_height}"/></geometry>
+        <material name="landing_black"><color rgba="0.1 0.1 0.1 1"/></material>
+      </visual>
+      <collision>
+        <origin xyz="${x} ${y} ${mesh_min_z - landing_height/2}"/>
+        <geometry><box size="0.006 0.006 ${landing_height}"/></geometry>
+      </collision>
+    </xacro:macro>
+    <xacro:landing_foot x="${body_length * 0.3}" y="${body_width * 0.3}"/>
+    <xacro:landing_foot x="${body_length * 0.3}" y="${-body_width * 0.3}"/>
+    <xacro:landing_foot x="${-body_length * 0.3}" y="${body_width * 0.3}"/>
+    <xacro:landing_foot x="${-body_length * 0.3}" y="${-body_width * 0.3}"/>
+    <!-- Small rectangular sensor housings overlap the central body by 1 mm.
+         Optical origins sit 1 mm beyond their outer faces for a clear view.
+         These visuals share the rigid body and existing sensor mass budget. -->
+    <xacro:macro name="sensor_housing" params="name xyz size rgba">
+      <visual name="${name}_housing">
+        <origin xyz="${xyz}"/>
+        <geometry><box size="${size}"/></geometry>
+        <material name="${name}_housing_color"><color rgba="${rgba}"/></material>
+      </visual>
+    </xacro:macro>
+    <xacro:sensor_housing name="front_camera"
+      xyz="${front_sensor_x - 0.004} 0 ${front_sensor_z}" size="0.006 0.010 0.006"
+      rgba="0.08 0.16 0.20 1"/>
+    <xacro:sensor_housing name="optical_flow_camera"
+      xyz="0 0 ${down_sensor_z/2 + 0.001}" size="0.010 0.010 ${-down_sensor_z}"
+      rgba="0.08 0.16 0.20 1"/>
+    <xacro:sensor_housing name="altitude_lidar"
+      xyz="${lidar_x} 0 ${down_sensor_z/2 + 0.001}" size="0.008 0.008 ${-down_sensor_z}"
+      rgba="0.60 0.68 0.76 1"/>
   </link>
 
   <!-- Each frame receives 10 g of the sensor assembly mass, including optical frames.
@@ -64,19 +114,20 @@
   
   <!-- Gazebo cameras and zero-angle lidar rays look along local +X.
        Downward origins are 3 mm below the mesh for unobstructed in-flight views.
-       They have no physical housing/collision; readings at ground contact are unusable. -->
+       Landing feet keep the camera above the ground. The LiDAR's 5 cm minimum
+       range still requires takeoff before altitude readings are usable. -->
   <xacro:sensor_frame name="optical_flow_camera_link" parent="base_link"
-                      xyz="${mesh_center_x} ${mesh_center_y} ${mesh_min_z - 0.003}" rpy="0 ${pi/2} 0"/>
+                      xyz="${mesh_center_x} ${mesh_center_y} ${down_sensor_z}" rpy="0 ${pi/2} 0"/>
   <xacro:sensor_frame name="optical_flow_camera_optical_frame" parent="optical_flow_camera_link"
                       xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
   <xacro:sensor_frame name="front_camera_link" parent="base_link"
-                      xyz="${mesh_max_x + 0.005} ${mesh_center_y} ${mesh_center_z}" rpy="0 0 0"/>
+                      xyz="${front_sensor_x} ${mesh_center_y} ${front_sensor_z}" rpy="0 0 0"/>
   <xacro:sensor_frame name="front_camera_optical_frame" parent="front_camera_link"
                       xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}"/>
   <xacro:sensor_frame name="imu_link" parent="base_link"
                       xyz="${mesh_center_x} ${mesh_center_y} ${collision_center_z}" rpy="0 0 0"/>
   <xacro:sensor_frame name="altitude_lidar_link" parent="base_link"
-                      xyz="${mesh_center_x - 0.045} ${mesh_center_y} ${mesh_min_z - 0.003}" rpy="0 ${pi/2} 0"/>
+                      xyz="${lidar_x} ${mesh_center_y} ${down_sensor_z}" rpy="0 ${pi/2} 0"/>
 
   <xacro:include filename="$(find vehicle_description)/urdf/drone.gazebo.xacro"/>
 </robot>

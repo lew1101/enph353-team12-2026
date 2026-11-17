@@ -18,9 +18,8 @@
 
   <gazebo reference="base_link"><enable_wind>true</enable_wind></gazebo>
 
-  <!-- Mounting transforms belong exclusively to the URDF fixed joints.
-       Clip values retained from the original competition mobile_base_gazebo.xacro. -->
-  <xacro:macro name="raw_camera" params="name link optical_frame topic info_topic width height fps fov">
+  <!-- Mounting transforms belong exclusively to the URDF fixed joints. -->
+  <xacro:macro name="raw_camera" params="name link optical_frame topic info_topic width height fps fov near:=0.1">
     <gazebo reference="${link}">
       <sensor name="${name}" type="camera">
         <always_on>true</always_on><update_rate>${fps}</update_rate>
@@ -29,7 +28,7 @@
         <camera>
           <horizontal_fov>${fov*pi/180}</horizontal_fov>
           <image><width>${width}</width><height>${height}</height><format>R8G8B8</format></image>
-          <clip><near>0.1</near><far>100</far></clip>
+          <clip><near>${near}</near><far>100</far></clip>
           <camera_info_topic>${info_topic}</camera_info_topic>
           <optical_frame_id>${optical_frame}</optical_frame_id>
           <noise><type>gaussian</type><mean>0.0</mean><stddev>0.007</stddev></noise>
@@ -40,7 +39,7 @@
 
   <xacro:raw_camera name="optical_flow_camera" link="optical_flow_camera_link"
     optical_frame="optical_flow_camera_optical_frame" topic="/optical_flow/image_raw"
-    info_topic="/optical_flow/camera_info" width="640" height="480" fps="30" fov="90"/>
+    info_topic="/optical_flow/camera_info" width="640" height="480" fps="30" fov="90" near="0.005"/>
   <xacro:raw_camera name="front_camera" link="front_camera_link"
     optical_frame="front_camera_optical_frame" topic="/camera/image_raw"
     info_topic="/camera/camera_info" width="720" height="480" fps="15" fov="60"/>
