@@ -91,6 +91,21 @@ def generate_launch_description():
                 ],
             ),
             Node(
+                package="rqt_gui",
+                executable="rqt_gui",
+                arguments=[
+                    "--perspective-file",
+                    PathJoinSubstitution(
+                        [
+                            FindPackageShare("vehicle_bringup"),
+                            "config",
+                            "drone_debug.perspective",
+                        ]
+                    ),
+                ],
+                output="screen",
+            ),
+            Node(
                 package="vehicle_localization",
                 executable="eskf_node",
                 name="eskf_node",
