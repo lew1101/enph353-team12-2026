@@ -31,6 +31,7 @@ extern "C" {
 /* Add prefix to internal symbols */
 #define casadi_f0 CASADI_PREFIX(f0)
 #define casadi_f1 CASADI_PREFIX(f1)
+#define casadi_f2 CASADI_PREFIX(f2)
 #define casadi_s0 CASADI_PREFIX(s0)
 #define casadi_s1 CASADI_PREFIX(s1)
 #define casadi_s2 CASADI_PREFIX(s2)
@@ -39,6 +40,8 @@ extern "C" {
 #define casadi_s5 CASADI_PREFIX(s5)
 #define casadi_s6 CASADI_PREFIX(s6)
 #define casadi_s7 CASADI_PREFIX(s7)
+#define casadi_s8 CASADI_PREFIX(s8)
+#define casadi_s9 CASADI_PREFIX(s9)
 #define casadi_sq CASADI_PREFIX(sq)
 
 /* Symbol visibility in DLLs */
@@ -71,10 +74,12 @@ static const casadi_int casadi_s0[3] = {17, 1, 1};
 static const casadi_int casadi_s1[3] = {3, 1, 1};
 static const casadi_int casadi_s2[3] = {1, 1, 1};
 static const casadi_int casadi_s3[3] = {1, 16, 1};
-static const casadi_int casadi_s4[3] = {6, 1, 1};
-static const casadi_int casadi_s5[3] = {3, 3, 1};
-static const casadi_int casadi_s6[3] = {2, 1, 1};
-static const casadi_int casadi_s7[3] = {2, 16, 1};
+static const casadi_int casadi_s4[3] = {16, 16, 1};
+static const casadi_int casadi_s5[3] = {16, 1, 1};
+static const casadi_int casadi_s6[3] = {6, 1, 1};
+static const casadi_int casadi_s7[3] = {3, 3, 1};
+static const casadi_int casadi_s8[3] = {2, 1, 1};
+static const casadi_int casadi_s9[3] = {2, 16, 1};
 
 /* lidar_measurement:(x[17],t_body_lidar[3])->(z_hat,H[1x16]) */
 static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem) {
@@ -283,8 +288,624 @@ CASADI_SYMBOL_EXPORT int lidar_measurement_work_bytes(casadi_int *sz_arg, casadi
   return 0;
 }
 
-/* optical_flow_measurement:(x[17],u[6],R_BC[3x3],r_BC[3])->(z_hat[2],H[2x16],depth) */
+/* height_initialize:(x[17],range,offset[3])->(initialized[17],J[16x16],L[16]) */
 static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem) {
+  casadi_real a00, a01, a02, a03, a04, a05, a06, a07, a08, a09, a10, a11;
+  casadi_real a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23;
+  a00=arg[0]? arg[0][0] : 0;
+  if (res[0]!=0) res[0][0]=a00;
+  a00=arg[0]? arg[0][1] : 0;
+  if (res[0]!=0) res[0][1]=a00;
+  a00=arg[0]? arg[0][16] : 0;
+  a01=arg[1]? arg[1][0] : 0;
+  a02=1.;
+  a03=arg[0]? arg[0][7] : 0;
+  a04=casadi_sq(a03);
+  a05=arg[0]? arg[0][8] : 0;
+  a06=casadi_sq(a05);
+  a04=(a04+a06);
+  a04=(2.*a04);
+  a04=(a02-a04);
+  a06=(a01*a04);
+  a06=(a00+a06);
+  a07=arg[0]? arg[0][9] : 0;
+  a08=(a03*a07);
+  a09=arg[0]? arg[0][6] : 0;
+  a10=(a09*a05);
+  a08=(a08-a10);
+  a08=(2.*a08);
+  a10=arg[2]? arg[2][0] : 0;
+  a08=(a08*a10);
+  a11=(a05*a07);
+  a12=(a09*a03);
+  a11=(a11+a12);
+  a11=(2.*a11);
+  a12=arg[2]? arg[2][1] : 0;
+  a11=(a11*a12);
+  a08=(a08+a11);
+  a11=arg[2]? arg[2][2] : 0;
+  a04=(a04*a11);
+  a08=(a08+a04);
+  a06=(a06-a08);
+  if (res[0]!=0) res[0][2]=a06;
+  a06=arg[0]? arg[0][3] : 0;
+  if (res[0]!=0) res[0][3]=a06;
+  a06=arg[0]? arg[0][4] : 0;
+  if (res[0]!=0) res[0][4]=a06;
+  a06=arg[0]? arg[0][5] : 0;
+  if (res[0]!=0) res[0][5]=a06;
+  if (res[0]!=0) res[0][6]=a09;
+  if (res[0]!=0) res[0][7]=a03;
+  if (res[0]!=0) res[0][8]=a05;
+  if (res[0]!=0) res[0][9]=a07;
+  a06=arg[0]? arg[0][10] : 0;
+  if (res[0]!=0) res[0][10]=a06;
+  a06=arg[0]? arg[0][11] : 0;
+  if (res[0]!=0) res[0][11]=a06;
+  a06=arg[0]? arg[0][12] : 0;
+  if (res[0]!=0) res[0][12]=a06;
+  a06=arg[0]? arg[0][13] : 0;
+  if (res[0]!=0) res[0][13]=a06;
+  a06=arg[0]? arg[0][14] : 0;
+  if (res[0]!=0) res[0][14]=a06;
+  a06=arg[0]? arg[0][15] : 0;
+  if (res[0]!=0) res[0][15]=a06;
+  if (res[0]!=0) res[0][16]=a00;
+  if (res[1]!=0) res[1][0]=a02;
+  a00=0.;
+  if (res[1]!=0) res[1][1]=a00;
+  if (res[1]!=0) res[1][2]=a00;
+  if (res[1]!=0) res[1][3]=a00;
+  if (res[1]!=0) res[1][4]=a00;
+  if (res[1]!=0) res[1][5]=a00;
+  if (res[1]!=0) res[1][6]=a00;
+  if (res[1]!=0) res[1][7]=a00;
+  if (res[1]!=0) res[1][8]=a00;
+  if (res[1]!=0) res[1][9]=a00;
+  if (res[1]!=0) res[1][10]=a00;
+  if (res[1]!=0) res[1][11]=a00;
+  if (res[1]!=0) res[1][12]=a00;
+  if (res[1]!=0) res[1][13]=a00;
+  if (res[1]!=0) res[1][14]=a00;
+  if (res[1]!=0) res[1][15]=a00;
+  if (res[1]!=0) res[1][16]=a00;
+  if (res[1]!=0) res[1][17]=a02;
+  if (res[1]!=0) res[1][18]=a00;
+  if (res[1]!=0) res[1][19]=a00;
+  if (res[1]!=0) res[1][20]=a00;
+  if (res[1]!=0) res[1][21]=a00;
+  if (res[1]!=0) res[1][22]=a00;
+  if (res[1]!=0) res[1][23]=a00;
+  if (res[1]!=0) res[1][24]=a00;
+  if (res[1]!=0) res[1][25]=a00;
+  if (res[1]!=0) res[1][26]=a00;
+  if (res[1]!=0) res[1][27]=a00;
+  if (res[1]!=0) res[1][28]=a00;
+  if (res[1]!=0) res[1][29]=a00;
+  if (res[1]!=0) res[1][30]=a00;
+  if (res[1]!=0) res[1][31]=a00;
+  if (res[1]!=0) res[1][32]=a00;
+  if (res[1]!=0) res[1][33]=a00;
+  if (res[1]!=0) res[1][34]=a00;
+  if (res[1]!=0) res[1][35]=a00;
+  if (res[1]!=0) res[1][36]=a00;
+  if (res[1]!=0) res[1][37]=a00;
+  if (res[1]!=0) res[1][38]=a00;
+  if (res[1]!=0) res[1][39]=a00;
+  if (res[1]!=0) res[1][40]=a00;
+  if (res[1]!=0) res[1][41]=a00;
+  if (res[1]!=0) res[1][42]=a00;
+  if (res[1]!=0) res[1][43]=a00;
+  if (res[1]!=0) res[1][44]=a00;
+  if (res[1]!=0) res[1][45]=a00;
+  if (res[1]!=0) res[1][46]=a00;
+  if (res[1]!=0) res[1][47]=a00;
+  if (res[1]!=0) res[1][48]=a00;
+  if (res[1]!=0) res[1][49]=a00;
+  if (res[1]!=0) res[1][50]=a00;
+  if (res[1]!=0) res[1][51]=a02;
+  if (res[1]!=0) res[1][52]=a00;
+  if (res[1]!=0) res[1][53]=a00;
+  if (res[1]!=0) res[1][54]=a00;
+  if (res[1]!=0) res[1][55]=a00;
+  if (res[1]!=0) res[1][56]=a00;
+  if (res[1]!=0) res[1][57]=a00;
+  if (res[1]!=0) res[1][58]=a00;
+  if (res[1]!=0) res[1][59]=a00;
+  if (res[1]!=0) res[1][60]=a00;
+  if (res[1]!=0) res[1][61]=a00;
+  if (res[1]!=0) res[1][62]=a00;
+  if (res[1]!=0) res[1][63]=a00;
+  if (res[1]!=0) res[1][64]=a00;
+  if (res[1]!=0) res[1][65]=a00;
+  if (res[1]!=0) res[1][66]=a00;
+  if (res[1]!=0) res[1][67]=a00;
+  if (res[1]!=0) res[1][68]=a02;
+  if (res[1]!=0) res[1][69]=a00;
+  if (res[1]!=0) res[1][70]=a00;
+  if (res[1]!=0) res[1][71]=a00;
+  if (res[1]!=0) res[1][72]=a00;
+  if (res[1]!=0) res[1][73]=a00;
+  if (res[1]!=0) res[1][74]=a00;
+  if (res[1]!=0) res[1][75]=a00;
+  if (res[1]!=0) res[1][76]=a00;
+  if (res[1]!=0) res[1][77]=a00;
+  if (res[1]!=0) res[1][78]=a00;
+  if (res[1]!=0) res[1][79]=a00;
+  if (res[1]!=0) res[1][80]=a00;
+  if (res[1]!=0) res[1][81]=a00;
+  if (res[1]!=0) res[1][82]=a00;
+  if (res[1]!=0) res[1][83]=a00;
+  if (res[1]!=0) res[1][84]=a00;
+  if (res[1]!=0) res[1][85]=a02;
+  if (res[1]!=0) res[1][86]=a00;
+  if (res[1]!=0) res[1][87]=a00;
+  if (res[1]!=0) res[1][88]=a00;
+  if (res[1]!=0) res[1][89]=a00;
+  if (res[1]!=0) res[1][90]=a00;
+  if (res[1]!=0) res[1][91]=a00;
+  if (res[1]!=0) res[1][92]=a00;
+  if (res[1]!=0) res[1][93]=a00;
+  if (res[1]!=0) res[1][94]=a00;
+  if (res[1]!=0) res[1][95]=a00;
+  if (res[1]!=0) res[1][96]=a00;
+  if (res[1]!=0) res[1][97]=a00;
+  a06=(2.*a03);
+  a08=5.0000000000000000e-01;
+  a04=(a08*a09);
+  a13=(a06*a04);
+  a14=(2.*a05);
+  a15=(a08*a07);
+  a16=(a14*a15);
+  a13=(a13+a16);
+  a13=(2.*a13);
+  a16=(a01*a13);
+  a17=(a07*a04);
+  a18=(a08*a05);
+  a19=(a03*a18);
+  a17=(a17-a19);
+  a19=(a09*a15);
+  a20=(a08*a03);
+  a21=(a05*a20);
+  a19=(a19-a21);
+  a17=(a17-a19);
+  a17=(2.*a17);
+  a17=(a10*a17);
+  a19=(a07*a15);
+  a21=(a05*a18);
+  a19=(a19-a21);
+  a21=(a09*a04);
+  a22=(a03*a20);
+  a21=(a21-a22);
+  a19=(a19+a21);
+  a19=(2.*a19);
+  a19=(a12*a19);
+  a17=(a17+a19);
+  a13=(a11*a13);
+  a17=(a17-a13);
+  a16=(a16+a17);
+  a16=(-a16);
+  if (res[1]!=0) res[1][98]=a16;
+  if (res[1]!=0) res[1][99]=a00;
+  if (res[1]!=0) res[1][100]=a00;
+  if (res[1]!=0) res[1][101]=a00;
+  a16=casadi_sq(a09);
+  a17=casadi_sq(a03);
+  a13=casadi_sq(a05);
+  a17=(a17+a13);
+  a13=casadi_sq(a07);
+  a17=(a17+a13);
+  a16=(a16+a17);
+  a16=(a16<a00);
+  a17=-1.;
+  a17=(a16?a17:0);
+  a16=(!a16);
+  a16=(a16?a02:0);
+  a17=(a17+a16);
+  a16=(a09*a04);
+  a13=(a03*a20);
+  a16=(a16+a13);
+  a13=(a07*a15);
+  a19=(a05*a18);
+  a13=(a13+a19);
+  a16=(a16+a13);
+  a16=(a17*a16);
+  a16=(2.*a16);
+  if (res[1]!=0) res[1][102]=a16;
+  a16=(a09*a15);
+  a13=(a05*a20);
+  a16=(a16+a13);
+  a13=(a03*a18);
+  a19=(a07*a04);
+  a13=(a13+a19);
+  a16=(a16-a13);
+  a16=(a17*a16);
+  a16=(2.*a16);
+  if (res[1]!=0) res[1][103]=a16;
+  a20=(a07*a20);
+  a18=(a09*a18);
+  a20=(a20-a18);
+  a04=(a05*a04);
+  a15=(a03*a15);
+  a04=(a04-a15);
+  a20=(a20+a04);
+  a20=(a17*a20);
+  a20=(2.*a20);
+  if (res[1]!=0) res[1][104]=a20;
+  if (res[1]!=0) res[1][105]=a00;
+  if (res[1]!=0) res[1][106]=a00;
+  if (res[1]!=0) res[1][107]=a00;
+  if (res[1]!=0) res[1][108]=a00;
+  if (res[1]!=0) res[1][109]=a00;
+  if (res[1]!=0) res[1][110]=a00;
+  if (res[1]!=0) res[1][111]=a00;
+  if (res[1]!=0) res[1][112]=a00;
+  if (res[1]!=0) res[1][113]=a00;
+  a20=(a08*a09);
+  a04=(a14*a20);
+  a15=(a08*a07);
+  a18=(a06*a15);
+  a04=(a04-a18);
+  a04=(2.*a04);
+  a18=(a01*a04);
+  a16=(a08*a03);
+  a13=(a03*a16);
+  a19=(a07*a15);
+  a13=(a13-a19);
+  a19=(a09*a20);
+  a21=(a08*a05);
+  a22=(a05*a21);
+  a19=(a19-a22);
+  a13=(a13-a19);
+  a13=(2.*a13);
+  a13=(a10*a13);
+  a19=(a07*a20);
+  a22=(a05*a16);
+  a19=(a19+a22);
+  a22=(a03*a21);
+  a23=(a09*a15);
+  a22=(a22+a23);
+  a19=(a19-a22);
+  a19=(2.*a19);
+  a19=(a12*a19);
+  a13=(a13+a19);
+  a04=(a11*a04);
+  a13=(a13-a04);
+  a18=(a18+a13);
+  a18=(-a18);
+  if (res[1]!=0) res[1][114]=a18;
+  if (res[1]!=0) res[1][115]=a00;
+  if (res[1]!=0) res[1][116]=a00;
+  if (res[1]!=0) res[1][117]=a00;
+  a18=(a03*a21);
+  a13=(a09*a15);
+  a18=(a18-a13);
+  a13=(a07*a20);
+  a04=(a05*a16);
+  a13=(a13-a04);
+  a18=(a18+a13);
+  a18=(a17*a18);
+  a18=(2.*a18);
+  if (res[1]!=0) res[1][118]=a18;
+  a18=(a09*a20);
+  a13=(a05*a21);
+  a18=(a18+a13);
+  a13=(a03*a16);
+  a04=(a07*a15);
+  a13=(a13+a04);
+  a18=(a18+a13);
+  a18=(a17*a18);
+  a18=(2.*a18);
+  if (res[1]!=0) res[1][119]=a18;
+  a16=(a09*a16);
+  a21=(a07*a21);
+  a16=(a16+a21);
+  a15=(a05*a15);
+  a20=(a03*a20);
+  a15=(a15+a20);
+  a16=(a16-a15);
+  a16=(a17*a16);
+  a16=(2.*a16);
+  if (res[1]!=0) res[1][120]=a16;
+  if (res[1]!=0) res[1][121]=a00;
+  if (res[1]!=0) res[1][122]=a00;
+  if (res[1]!=0) res[1][123]=a00;
+  if (res[1]!=0) res[1][124]=a00;
+  if (res[1]!=0) res[1][125]=a00;
+  if (res[1]!=0) res[1][126]=a00;
+  if (res[1]!=0) res[1][127]=a00;
+  if (res[1]!=0) res[1][128]=a00;
+  if (res[1]!=0) res[1][129]=a00;
+  a16=(a08*a05);
+  a06=(a06*a16);
+  a15=(a08*a03);
+  a14=(a14*a15);
+  a06=(a06-a14);
+  a06=(2.*a06);
+  a01=(a01*a06);
+  a14=(a07*a16);
+  a20=(a08*a09);
+  a21=(a03*a20);
+  a14=(a14+a21);
+  a08=(a08*a07);
+  a21=(a05*a08);
+  a18=(a09*a15);
+  a21=(a21+a18);
+  a14=(a14+a21);
+  a14=(2.*a14);
+  a10=(a10*a14);
+  a14=(a05*a20);
+  a21=(a07*a15);
+  a14=(a14-a21);
+  a21=(a09*a16);
+  a18=(a03*a08);
+  a21=(a21-a18);
+  a14=(a14+a21);
+  a14=(2.*a14);
+  a12=(a12*a14);
+  a10=(a10+a12);
+  a11=(a11*a06);
+  a10=(a10-a11);
+  a01=(a01+a10);
+  a01=(-a01);
+  if (res[1]!=0) res[1][130]=a01;
+  if (res[1]!=0) res[1][131]=a00;
+  if (res[1]!=0) res[1][132]=a00;
+  if (res[1]!=0) res[1][133]=a00;
+  a01=(a09*a16);
+  a10=(a03*a08);
+  a01=(a01+a10);
+  a10=(a07*a15);
+  a11=(a05*a20);
+  a10=(a10+a11);
+  a01=(a01-a10);
+  a01=(a17*a01);
+  a01=(2.*a01);
+  if (res[1]!=0) res[1][134]=a01;
+  a01=(a05*a08);
+  a10=(a09*a15);
+  a01=(a01-a10);
+  a10=(a03*a20);
+  a11=(a07*a16);
+  a10=(a10-a11);
+  a01=(a01+a10);
+  a01=(a17*a01);
+  a01=(2.*a01);
+  if (res[1]!=0) res[1][135]=a01;
+  a09=(a09*a20);
+  a07=(a07*a08);
+  a09=(a09+a07);
+  a16=(a05*a16);
+  a15=(a03*a15);
+  a16=(a16+a15);
+  a09=(a09+a16);
+  a17=(a17*a09);
+  a17=(2.*a17);
+  if (res[1]!=0) res[1][136]=a17;
+  if (res[1]!=0) res[1][137]=a00;
+  if (res[1]!=0) res[1][138]=a00;
+  if (res[1]!=0) res[1][139]=a00;
+  if (res[1]!=0) res[1][140]=a00;
+  if (res[1]!=0) res[1][141]=a00;
+  if (res[1]!=0) res[1][142]=a00;
+  if (res[1]!=0) res[1][143]=a00;
+  if (res[1]!=0) res[1][144]=a00;
+  if (res[1]!=0) res[1][145]=a00;
+  if (res[1]!=0) res[1][146]=a00;
+  if (res[1]!=0) res[1][147]=a00;
+  if (res[1]!=0) res[1][148]=a00;
+  if (res[1]!=0) res[1][149]=a00;
+  if (res[1]!=0) res[1][150]=a00;
+  if (res[1]!=0) res[1][151]=a00;
+  if (res[1]!=0) res[1][152]=a00;
+  if (res[1]!=0) res[1][153]=a02;
+  if (res[1]!=0) res[1][154]=a00;
+  if (res[1]!=0) res[1][155]=a00;
+  if (res[1]!=0) res[1][156]=a00;
+  if (res[1]!=0) res[1][157]=a00;
+  if (res[1]!=0) res[1][158]=a00;
+  if (res[1]!=0) res[1][159]=a00;
+  if (res[1]!=0) res[1][160]=a00;
+  if (res[1]!=0) res[1][161]=a00;
+  if (res[1]!=0) res[1][162]=a00;
+  if (res[1]!=0) res[1][163]=a00;
+  if (res[1]!=0) res[1][164]=a00;
+  if (res[1]!=0) res[1][165]=a00;
+  if (res[1]!=0) res[1][166]=a00;
+  if (res[1]!=0) res[1][167]=a00;
+  if (res[1]!=0) res[1][168]=a00;
+  if (res[1]!=0) res[1][169]=a00;
+  if (res[1]!=0) res[1][170]=a02;
+  if (res[1]!=0) res[1][171]=a00;
+  if (res[1]!=0) res[1][172]=a00;
+  if (res[1]!=0) res[1][173]=a00;
+  if (res[1]!=0) res[1][174]=a00;
+  if (res[1]!=0) res[1][175]=a00;
+  if (res[1]!=0) res[1][176]=a00;
+  if (res[1]!=0) res[1][177]=a00;
+  if (res[1]!=0) res[1][178]=a00;
+  if (res[1]!=0) res[1][179]=a00;
+  if (res[1]!=0) res[1][180]=a00;
+  if (res[1]!=0) res[1][181]=a00;
+  if (res[1]!=0) res[1][182]=a00;
+  if (res[1]!=0) res[1][183]=a00;
+  if (res[1]!=0) res[1][184]=a00;
+  if (res[1]!=0) res[1][185]=a00;
+  if (res[1]!=0) res[1][186]=a00;
+  if (res[1]!=0) res[1][187]=a02;
+  if (res[1]!=0) res[1][188]=a00;
+  if (res[1]!=0) res[1][189]=a00;
+  if (res[1]!=0) res[1][190]=a00;
+  if (res[1]!=0) res[1][191]=a00;
+  if (res[1]!=0) res[1][192]=a00;
+  if (res[1]!=0) res[1][193]=a00;
+  if (res[1]!=0) res[1][194]=a00;
+  if (res[1]!=0) res[1][195]=a00;
+  if (res[1]!=0) res[1][196]=a00;
+  if (res[1]!=0) res[1][197]=a00;
+  if (res[1]!=0) res[1][198]=a00;
+  if (res[1]!=0) res[1][199]=a00;
+  if (res[1]!=0) res[1][200]=a00;
+  if (res[1]!=0) res[1][201]=a00;
+  if (res[1]!=0) res[1][202]=a00;
+  if (res[1]!=0) res[1][203]=a00;
+  if (res[1]!=0) res[1][204]=a02;
+  if (res[1]!=0) res[1][205]=a00;
+  if (res[1]!=0) res[1][206]=a00;
+  if (res[1]!=0) res[1][207]=a00;
+  if (res[1]!=0) res[1][208]=a00;
+  if (res[1]!=0) res[1][209]=a00;
+  if (res[1]!=0) res[1][210]=a00;
+  if (res[1]!=0) res[1][211]=a00;
+  if (res[1]!=0) res[1][212]=a00;
+  if (res[1]!=0) res[1][213]=a00;
+  if (res[1]!=0) res[1][214]=a00;
+  if (res[1]!=0) res[1][215]=a00;
+  if (res[1]!=0) res[1][216]=a00;
+  if (res[1]!=0) res[1][217]=a00;
+  if (res[1]!=0) res[1][218]=a00;
+  if (res[1]!=0) res[1][219]=a00;
+  if (res[1]!=0) res[1][220]=a00;
+  if (res[1]!=0) res[1][221]=a02;
+  if (res[1]!=0) res[1][222]=a00;
+  if (res[1]!=0) res[1][223]=a00;
+  if (res[1]!=0) res[1][224]=a00;
+  if (res[1]!=0) res[1][225]=a00;
+  if (res[1]!=0) res[1][226]=a00;
+  if (res[1]!=0) res[1][227]=a00;
+  if (res[1]!=0) res[1][228]=a00;
+  if (res[1]!=0) res[1][229]=a00;
+  if (res[1]!=0) res[1][230]=a00;
+  if (res[1]!=0) res[1][231]=a00;
+  if (res[1]!=0) res[1][232]=a00;
+  if (res[1]!=0) res[1][233]=a00;
+  if (res[1]!=0) res[1][234]=a00;
+  if (res[1]!=0) res[1][235]=a00;
+  if (res[1]!=0) res[1][236]=a00;
+  if (res[1]!=0) res[1][237]=a00;
+  if (res[1]!=0) res[1][238]=a02;
+  if (res[1]!=0) res[1][239]=a00;
+  if (res[1]!=0) res[1][240]=a00;
+  if (res[1]!=0) res[1][241]=a00;
+  if (res[1]!=0) res[1][242]=a02;
+  if (res[1]!=0) res[1][243]=a00;
+  if (res[1]!=0) res[1][244]=a00;
+  if (res[1]!=0) res[1][245]=a00;
+  if (res[1]!=0) res[1][246]=a00;
+  if (res[1]!=0) res[1][247]=a00;
+  if (res[1]!=0) res[1][248]=a00;
+  if (res[1]!=0) res[1][249]=a00;
+  if (res[1]!=0) res[1][250]=a00;
+  if (res[1]!=0) res[1][251]=a00;
+  if (res[1]!=0) res[1][252]=a00;
+  if (res[1]!=0) res[1][253]=a00;
+  if (res[1]!=0) res[1][254]=a00;
+  if (res[1]!=0) res[1][255]=a02;
+  if (res[2]!=0) res[2][0]=a00;
+  if (res[2]!=0) res[2][1]=a00;
+  a03=casadi_sq(a03);
+  a05=casadi_sq(a05);
+  a03=(a03+a05);
+  a03=(2.*a03);
+  a02=(a02-a03);
+  if (res[2]!=0) res[2][2]=a02;
+  if (res[2]!=0) res[2][3]=a00;
+  if (res[2]!=0) res[2][4]=a00;
+  if (res[2]!=0) res[2][5]=a00;
+  if (res[2]!=0) res[2][6]=a00;
+  if (res[2]!=0) res[2][7]=a00;
+  if (res[2]!=0) res[2][8]=a00;
+  if (res[2]!=0) res[2][9]=a00;
+  if (res[2]!=0) res[2][10]=a00;
+  if (res[2]!=0) res[2][11]=a00;
+  if (res[2]!=0) res[2][12]=a00;
+  if (res[2]!=0) res[2][13]=a00;
+  if (res[2]!=0) res[2][14]=a00;
+  if (res[2]!=0) res[2][15]=a00;
+  return 0;
+}
+
+CASADI_SYMBOL_EXPORT int height_initialize(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+  return casadi_f1(arg, res, iw, w, mem);
+}
+
+CASADI_SYMBOL_EXPORT int height_initialize_checkout(void) {
+  return 0;
+}
+
+CASADI_SYMBOL_EXPORT void height_initialize_release(int mem) {
+}
+
+CASADI_SYMBOL_EXPORT void height_initialize_incref(void) {
+}
+
+CASADI_SYMBOL_EXPORT void height_initialize_decref(void) {
+}
+
+CASADI_SYMBOL_EXPORT casadi_int height_initialize_n_in(void) { return 3;}
+
+CASADI_SYMBOL_EXPORT casadi_int height_initialize_n_out(void) { return 3;}
+
+CASADI_SYMBOL_EXPORT casadi_real height_initialize_default_in(casadi_int i) {
+  switch (i) {
+    default: return 0;
+  }
+}
+
+CASADI_SYMBOL_EXPORT const char* height_initialize_name_in(casadi_int i) {
+  switch (i) {
+    case 0: return "x";
+    case 1: return "range";
+    case 2: return "offset";
+    default: return 0;
+  }
+}
+
+CASADI_SYMBOL_EXPORT const char* height_initialize_name_out(casadi_int i) {
+  switch (i) {
+    case 0: return "initialized";
+    case 1: return "J";
+    case 2: return "L";
+    default: return 0;
+  }
+}
+
+CASADI_SYMBOL_EXPORT const casadi_int* height_initialize_sparsity_in(casadi_int i) {
+  switch (i) {
+    case 0: return casadi_s0;
+    case 1: return casadi_s2;
+    case 2: return casadi_s1;
+    default: return 0;
+  }
+}
+
+CASADI_SYMBOL_EXPORT const casadi_int* height_initialize_sparsity_out(casadi_int i) {
+  switch (i) {
+    case 0: return casadi_s0;
+    case 1: return casadi_s4;
+    case 2: return casadi_s5;
+    default: return 0;
+  }
+}
+
+CASADI_SYMBOL_EXPORT int height_initialize_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+  if (sz_arg) *sz_arg = 3;
+  if (sz_res) *sz_res = 3;
+  if (sz_iw) *sz_iw = 0;
+  if (sz_w) *sz_w = 0;
+  return 0;
+}
+
+CASADI_SYMBOL_EXPORT int height_initialize_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+  if (sz_arg) *sz_arg = 3*sizeof(const casadi_real*);
+  if (sz_res) *sz_res = 3*sizeof(casadi_real*);
+  if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
+  if (sz_w) *sz_w = 0*sizeof(casadi_real);
+  return 0;
+}
+
+/* optical_flow_measurement:(x[17],u[6],R_BC[3x3],r_BC[3])->(z_hat[2],H[2x16],depth) */
+static int casadi_f2(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem) {
   casadi_real a00, a01, a02, a03, a04, a05, a06, a07, a08, a09, a10, a11;
   casadi_real a12, a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23;
   casadi_real a24, a25, a26, a27, a28, a29, a30, a31, a32, a33, a34, a35;
@@ -982,7 +1603,7 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
 }
 
 CASADI_SYMBOL_EXPORT int optical_flow_measurement(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
-  return casadi_f1(arg, res, iw, w, mem);
+  return casadi_f2(arg, res, iw, w, mem);
 }
 
 CASADI_SYMBOL_EXPORT int optical_flow_measurement_checkout(void) {
@@ -1030,8 +1651,8 @@ CASADI_SYMBOL_EXPORT const char* optical_flow_measurement_name_out(casadi_int i)
 CASADI_SYMBOL_EXPORT const casadi_int* optical_flow_measurement_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
-    case 1: return casadi_s4;
-    case 2: return casadi_s5;
+    case 1: return casadi_s6;
+    case 2: return casadi_s7;
     case 3: return casadi_s1;
     default: return 0;
   }
@@ -1039,8 +1660,8 @@ CASADI_SYMBOL_EXPORT const casadi_int* optical_flow_measurement_sparsity_in(casa
 
 CASADI_SYMBOL_EXPORT const casadi_int* optical_flow_measurement_sparsity_out(casadi_int i) {
   switch (i) {
-    case 0: return casadi_s6;
-    case 1: return casadi_s7;
+    case 0: return casadi_s8;
+    case 1: return casadi_s9;
     case 2: return casadi_s2;
     default: return 0;
   }

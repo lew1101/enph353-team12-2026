@@ -35,6 +35,24 @@ int lidar_measurement_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_
 #define lidar_measurement_SZ_RES 2
 #define lidar_measurement_SZ_IW 0
 #define lidar_measurement_SZ_W 0
+int height_initialize(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
+int height_initialize_checkout(void);
+void height_initialize_release(int mem);
+void height_initialize_incref(void);
+void height_initialize_decref(void);
+casadi_int height_initialize_n_in(void);
+casadi_int height_initialize_n_out(void);
+casadi_real height_initialize_default_in(casadi_int i);
+const char* height_initialize_name_in(casadi_int i);
+const char* height_initialize_name_out(casadi_int i);
+const casadi_int* height_initialize_sparsity_in(casadi_int i);
+const casadi_int* height_initialize_sparsity_out(casadi_int i);
+int height_initialize_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
+int height_initialize_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
+#define height_initialize_SZ_ARG 3
+#define height_initialize_SZ_RES 3
+#define height_initialize_SZ_IW 0
+#define height_initialize_SZ_W 0
 int optical_flow_measurement(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
 int optical_flow_measurement_checkout(void);
 void optical_flow_measurement_release(int mem);

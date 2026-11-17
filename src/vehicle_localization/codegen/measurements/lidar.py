@@ -1,7 +1,7 @@
 import casadi as ca
 
 from ..geometry.quaternion import quat2rot
-from ..model.error_state import boxplus
+from ..model.error_state import boxminus, boxplus
 from ..state import ErrorState, State, dx, x
 
 
@@ -50,4 +50,45 @@ def lidar_model() -> ca.Function:
         [z_hat, ca.densify(H)],
         ["x", "t_body_lidar"],
         ["z_hat", "H"],
+    )
+
+
+def initialize_height(x: ca.SX, measured_range: ca.SX, offset: ca.SX) -> ca.SX:
+    initialized = ca.SX(x)
+    q = x[State.QUAT]
+    hg = x[State.GND_HEIGHT]
+
+    Rq = quat2rot(q)
+
+    # z_body = hg + r*R_zz - (R*l)_z
+    initialized[State.POS.start + 2] = hg + measured_range * Rq[2, 2] - (Rq @ offset)[2]
+
+    return initialized
+
+
+def height_initialization_model() -> ca.Function:
+    measured_range = ca.SX.sym("range")
+    offset = ca.SX.sym("offset", 3)
+    noise = ca.SX.sym("range_noise")
+
+    initialized = initialize_height(x, measured_range, offset)
+
+    error = boxminus(initialize_height(boxplus(x, dx), measured_range + noise, offset), initialized)
+
+    perturbations = ca.vertcat(dx, noise)
+    zeros = ca.SX.zeros(ErrorState.DIM + 1, 1)
+
+    J = ca.substitute(ca.jacobian(error, dx), perturbations, zeros)
+    L = ca.substitute(ca.jacobian(error, noise), perturbations, zeros)
+
+    return ca.Function(
+        "height_initialize",
+        [x, measured_range, offset],
+        [
+            initialized,
+            ca.densify(J),
+            ca.densify(L),
+        ],
+        ["x", "range", "offset"],
+        ["initialized", "J", "L"],
     )
