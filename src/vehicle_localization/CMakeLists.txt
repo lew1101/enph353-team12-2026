@@ -6,17 +6,23 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# -----------------------------
 # Dependencies
+# -----------------------------
+
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(sensor_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 
-find_package(Eigen3 REQUIRED NO_MODULE)
+find_package(eigen3_cmake_module REQUIRED)
+find_package(Eigen3 REQUIRED)
+
 find_program(UV_EXECUTABLE uv REQUIRED)
 
 # -----------------------------
-# Checked-in CasADi-generated sources, automatically refreshed through uv
+# CasADi code generation
 # -----------------------------
 
 set(GENERATED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/generated")
@@ -35,32 +41,39 @@ set(GENERATED_HEADERS
   "${GENERATED_PUBLIC_DIR}/state_indices.h"
 )
 
-get_filename_component(WORKSPACE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+get_filename_component(
+  WORKSPACE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE
+)
+
 file(GLOB_RECURSE CODEGEN_INPUTS CONFIGURE_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/codegen/*.py"
 )
+
 add_custom_command(
   OUTPUT ${GENERATED_SOURCES} ${GENERATED_HEADERS}
-  COMMAND "${UV_EXECUTABLE}" run --frozen python -m codegen.generate
+  COMMAND "${UV_EXECUTABLE}" run --locked python -m codegen.generate
           --output-dir "${GENERATED_DIR}"
-  DEPENDS ${CODEGEN_INPUTS}
-          "${WORKSPACE_ROOT}/pyproject.toml"
-          "${WORKSPACE_ROOT}/uv.lock"
-          "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
-  # uv discovers the workspace pyproject.toml/uv.lock in the parent directories.
+  DEPENDS
+    ${CODEGEN_INPUTS}
+    "${WORKSPACE_ROOT}/pyproject.toml"
+    "${WORKSPACE_ROOT}/uv.lock"
+    "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   COMMENT "Regenerating checked-in CasADi sources with uv"
   VERBATIM
 )
-add_custom_target(eskf_codegen DEPENDS ${GENERATED_SOURCES} ${GENERATED_HEADERS})
 
-# Keep tracked custom-command outputs when using the Makefile clean target.
+add_custom_target(eskf_codegen
+  DEPENDS ${GENERATED_SOURCES} ${GENERATED_HEADERS}
+)
+
+# Prevent Makefile clean from deleting checked-in generated files.
 set_directory_properties(PROPERTIES CLEAN_NO_CUSTOM TRUE)
 
 add_custom_target(check_eskf_codegen
-  COMMAND "${UV_EXECUTABLE}" run --frozen python -m codegen.generate --check
+  COMMAND "${UV_EXECUTABLE}" run --locked python -m codegen.generate --check
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-  COMMENT "Verifying generated sources against regeneration and Git HEAD"
+  COMMENT "Verifying generated sources against Git HEAD"
   VERBATIM
 )
 
@@ -72,6 +85,7 @@ add_library(eskf STATIC
   src/eskf.cpp
   ${GENERATED_SOURCES}
 )
+
 add_dependencies(eskf eskf_codegen)
 
 target_include_directories(eskf
@@ -88,9 +102,28 @@ target_link_libraries(eskf
     Eigen3::Eigen
 )
 
-# Preserve the exported target for downstream users of the former static library.
+# Compatibility target for downstream packages.
 add_library(eskf_generated INTERFACE)
 target_link_libraries(eskf_generated INTERFACE eskf)
+
+# -----------------------------
+# ROS 2 node
+# -----------------------------
+
+add_executable(eskf_node
+  src/eskf_node.cpp
+)
+
+target_link_libraries(eskf_node
+    eskf
+)
+
+ament_target_dependencies(eskf_node
+  rclcpp
+  geometry_msgs
+  nav_msgs
+  sensor_msgs
+)
 
 # -----------------------------
 # Installation
@@ -104,6 +137,13 @@ install(
 )
 
 install(
+  TARGETS eskf_node
+  DESTINATION lib/${PROJECT_NAME}
+)
+
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
+
+install(
   DIRECTORY include/
   DESTINATION include
 )
@@ -113,7 +153,19 @@ install(
   DESTINATION include/${PROJECT_NAME}
 )
 
+# -----------------------------
+# Export dependencies
+# -----------------------------
+
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
-ament_export_dependencies(Eigen3)
+ament_export_dependencies(eigen3_cmake_module Eigen3)
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(eskf_node_integration test/test_eskf_node.py
+    TIMEOUT 90
+    ENV "ESKF_NODE_EXECUTABLE=$<TARGET_FILE:eskf_node>"
+  )
+endif()
 
 ament_package()
