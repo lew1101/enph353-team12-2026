@@ -15,7 +15,50 @@ namespace vehicle_localization {
 static_assert(std::is_same_v<ESKF::Scalar, casadi_real>,
               "Eigen and CasADi scalar types must match");
 
+static constexpr ESKF::Scalar ESKF_EPS{1e-4};
+
+bool ESKF::initializeHeight(Scalar range, Scalar variance, const Vector3& lidar_offset) {
+    static_assert(height_initialize_SZ_IW == 0);
+    static_assert(height_initialize_SZ_W == 0);
+
+    if (!std::isfinite(range) || range <= Scalar(0) || !std::isfinite(variance) ||
+        variance <= Scalar(0) || !lidar_offset.allFinite() || !x_.allFinite() || !P_.allFinite() ||
+        std::abs(x_.segment<4>(STATE_QUAT_OFFSET).squaredNorm() - Scalar(1)) > ESKF_EPS) {
+
+        return false;
+    }
+
+    State initialized;
+    ErrorStateCovariance J;
+    ErrorState L;
+
+    const casadi_real* args[]{x_.data(), &range, lidar_offset.data()};
+    casadi_real* results[]{initialized.data(), J.data(), L.data()};
+
+    if (height_initialize(args, results, nullptr, nullptr, 0) != 0 || !initialized.allFinite() ||
+        !J.allFinite() || !L.allFinite()) {
+        return false;
+    }
+
+    // P+ = J*P-*J^T + L*sigma*L^T
+    ErrorStateCovariance next_P = J * P_ * J.transpose() + L * variance * L.transpose();
+    next_P = (Scalar(0.5) * next_P + Scalar(0.5) * next_P.transpose()).eval();
+    if (!next_P.allFinite()) {
+        return false;
+    }
+
+    x_ = initialized;
+    P_ = next_P;
+
+    return true;
+}
+
 bool ESKF::predict(const Imu& imu, const Vector3& gravity, Scalar dt) {
+    static_assert(nominal_propagate_SZ_IW == 0);
+    static_assert(nominal_propagate_SZ_W == 0);
+    static_assert(error_state_jacobians_SZ_IW == 0);
+    static_assert(error_state_jacobians_SZ_W == 0);
+
     using ErrorStateJacobian = Eigen::Matrix<Scalar, ERROR_STATE_DIM, ERROR_STATE_DIM>;
     using ProcessNoiseJacobian = Eigen::Matrix<Scalar, ERROR_STATE_DIM, PROCESS_NOISE_DIM>;
 
@@ -60,6 +103,9 @@ bool ESKF::predict(const Imu& imu, const Vector3& gravity, Scalar dt) {
 template <int N>
 bool ESKF::correct(const Innovation<N>& innovation, const MeasurementJacobian<N>& H,
                    const MeasurementCovariance<N>& R, Scalar nis_threshold) {
+    static_assert(error_state_inject_SZ_IW == 0);
+    static_assert(error_state_inject_SZ_W == 0);
+
     using InnovationCovariance = Eigen::Matrix<Scalar, N, N>;
     using ErrorStateJacobian = Eigen::Matrix<Scalar, ERROR_STATE_DIM, ERROR_STATE_DIM>;
 
@@ -133,6 +179,9 @@ bool ESKF::correct(const Innovation<N>& innovation, const MeasurementJacobian<N>
 
 bool ESKF::updateLidar(Scalar measured_range, Scalar variance, const Vector3& r_body_lidar,
                        Scalar nis_threshold) {
+    static_assert(lidar_measurement_SZ_IW == 0);
+    static_assert(lidar_measurement_SZ_W == 0);
+
     if (!std::isfinite(measured_range) || measured_range <= Scalar(0) ||
         !r_body_lidar.allFinite()) {
         return false;
@@ -161,6 +210,9 @@ bool ESKF::updateLidar(Scalar measured_range, Scalar variance, const Vector3& r_
 bool ESKF::updateOpticalFlow(const Measurement<2>& measured, const Imu& imu, const Rotation3& R_BC,
                              const Vector3& r_BC, const MeasurementCovariance<2>& R,
                              Scalar nis_threshold) {
+    static_assert(optical_flow_measurement_SZ_IW == 0);
+    static_assert(optical_flow_measurement_SZ_W == 0);
+
     if (!measured.allFinite() || !imu.allFinite() || !R_BC.allFinite() || !r_BC.allFinite()) {
         return false;
     }

@@ -45,6 +45,9 @@ class ESKF {
     ESKF(ESKF&&) = delete;
     ESKF& operator=(ESKF&&) = delete;
 
+    // Initialize altitude and propagate uncertainty atomically; Q is preserved.
+    bool initializeHeight(Scalar range, Scalar variance, const Vector3& lidar_offset);
+
     bool predict(const Imu& imu, const Vector3& gravity, Scalar dt);
 
     // Positive-definite measurement covariance and valid mounting rotations are
