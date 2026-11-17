@@ -3,4 +3,5 @@ set -eo pipefail
 
 cd "$(dirname "$0")"
 
-uv run --locked python -m codegen.generate
+OUTPUT_DIR="generated"
+uv run --locked python -m codegen --output-dir "$OUTPUT_DIR"

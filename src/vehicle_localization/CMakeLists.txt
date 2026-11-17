@@ -51,7 +51,7 @@ file(GLOB_RECURSE CODEGEN_INPUTS CONFIGURE_DEPENDS
 
 add_custom_command(
   OUTPUT ${GENERATED_SOURCES} ${GENERATED_HEADERS}
-  COMMAND "${UV_EXECUTABLE}" run --locked python -m codegen.generate
+  COMMAND "${UV_EXECUTABLE}" run --locked python -m codegen
           --output-dir "${GENERATED_DIR}"
   DEPENDS
     ${CODEGEN_INPUTS}
@@ -71,7 +71,7 @@ add_custom_target(eskf_codegen
 set_directory_properties(PROPERTIES CLEAN_NO_CUSTOM TRUE)
 
 add_custom_target(check_eskf_codegen
-  COMMAND "${UV_EXECUTABLE}" run --locked python -m codegen.generate --check
+  COMMAND "${UV_EXECUTABLE}" run --locked python -m codegen --check
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   COMMENT "Verifying generated sources against Git HEAD"
   VERBATIM
