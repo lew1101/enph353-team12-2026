@@ -10,9 +10,7 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = [
-    "ruff>=0.17.5",
-]
+dev = ["ruff>=0.17.5"]
 
 [tool.uv]
 package = false
@@ -20,8 +18,12 @@ package = false
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["build", "install", "log", ".venv"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
 
-
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
