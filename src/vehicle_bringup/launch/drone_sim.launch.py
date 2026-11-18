@@ -57,6 +57,7 @@ def generate_launch_description():
                     )
                 ),
                 launch_arguments={
+                    "on_exit_shutdown": "true",
                     "urdf_file": PathJoinSubstitution([robot_share, "urdf", "drone.urdf.xacro"]),
                     "gz_extra_args": [
                         "--render-engine-server ",
