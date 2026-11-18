@@ -12,9 +12,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(vehicle_interfaces REQUIRED)
 
 find_package(eigen3_cmake_module REQUIRED)
 find_package(Eigen3 REQUIRED)
@@ -120,9 +120,9 @@ target_link_libraries(eskf_node
 
 ament_target_dependencies(eskf_node
   rclcpp
-  geometry_msgs
   nav_msgs
   sensor_msgs
+  vehicle_interfaces
 )
 
 # -----------------------------

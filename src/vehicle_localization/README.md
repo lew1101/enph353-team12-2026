@@ -18,13 +18,14 @@ also run directly with
 | --- | --- | --- |
 | `imu/data` | `sensor_msgs/msg/Imu` | Angular velocity in rad/s and specific force in m/s², including gravity at rest, in `imu_link`. |
 | `lidar/altitude` | `sensor_msgs/msg/LaserScan` | One finite, zero-angle range within the advertised limits, in `altitude_lidar_link`. |
-| `optical_flow/normalized` | `geometry_msgs/msg/Vector3Stamped` | Optional processed image-center flow: x = du/dt / fx, y = dv/dt / fy, in 1/s; z ignored. Header frame is `optical_flow_camera_optical_frame`. Includes rotational flow (the model compensates it). |
+| `optical_flow/normalized` | `vehicle_interfaces/msg/OpticalFlow` | Optional normalized image-center flow in 1/s, with a row-major symmetric positive-definite 2×2 covariance in (1/s)². The header uses the midpoint of the image timestamps and the camera optical frame (`optical_flow_camera_optical_frame` by default). The message includes the image interval in seconds (`dt`) and the count of valid tracks before RANSAC (`num_features_tracked`). Includes rotational flow for the model to account for. |
 | `odometry/filtered` | `nav_msgs/msg/Odometry` | Published on each valid IMU sample, stamped with sensor time. Pose in `odom`, twist in `base_link`, covariance arrays are left at zero. |
 
 Inputs use sensor-data QoS (best effort); odometry uses reliable QoS. No ground
-truth is consumed and no TF is broadcast. The existing camera topics contain raw
-images: an image-processing frontend must supply normalized flow before flow
-fusion is available. IMU and LiDAR alone do not constrain horizontal position,
+truth is consumed and no TF is broadcast. Run the frontend with
+`ros2 run vehicle_perception optical_flow_node` alongside the camera bridge.
+It reads `optical_flow/image_raw` and waits for `/optical_flow/camera_info` at startup. IMU and LiDAR
+alone do not constrain horizontal position,
 velocity, or yaw drift.
 
 ## Initialization and frames
@@ -58,8 +59,11 @@ their timestamps by splitting the next IMU interval. Slightly late corrections
 (up to `max_measurement_delay`, default 20 ms) are approximated at the current
 state. Older corrections, duplicate/reordered samples, excessive future stamps,
 wrong frames, invalid values, and out-of-range returns are discarded. There is
-no state-history replay. Keep transport latency low or reduce the permitted delay
-for fast motion. The correction queue is bounded to 128 entries.
+no state-history replay. The correction queue is bounded to 128 entries.
+For optical flow, the delay includes half the image interval plus any lag after
+the second image relative to the current IMU state. At 30 Hz, half the interval
+is about 17 ms. If flow arrives too late, check processing and transport latency
+when tuning `max_measurement_delay`.
 
 An IMU gap greater than `max_imu_dt` (default 100 ms), a backward IMU jump greater
 than one second, or a failed prediction causes reinitialization. Small backward
@@ -79,7 +83,8 @@ Parameters are read at startup; restart after tuning.
 IMU noise parameters are continuous-time densities: sampled gyro/accel variances
 are density² / dt; bias and ground-height random-walk increments are density² ×
 dt. Defaults reproduce Gazebo's white-noise standard deviations at 200 Hz.
-`lidar_variance` is in m² and `flow_variance` in (1/s)². NIS gates default to 9.0
+`lidar_variance` is in m². Flow covariance comes from each measurement.
+NIS gates default to 9.0
 for LiDAR and 9.21 for two-axis flow. Outliers that fail a gate leave the filter
 unchanged.
 
