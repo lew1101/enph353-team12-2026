@@ -70,7 +70,7 @@ than one second, or a failed prediction causes reinitialization. Small backward
 IMU jumps are treated as reordered packets. The node's clock setting alone does
 not change integration: sensor timestamps determine filter time.
 
-`config/eskf.yaml` includes mounts, noise, gates, gravity, and initialization.
+`vehicle_bringup/config/eskf.yaml` includes mounts, noise, gates, gravity, and initialization.
 All estimator parameters are required; there are no C++ fallback values. Missing
 parameters fail at startup with the parameter name. The YAML also includes
 `initial_velocity`, `initial_gyro_bias`,
