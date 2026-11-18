@@ -1,5 +1,7 @@
 # ENPH 353 Competition Workspace
 
+[![ROS 2](https://img.shields.io/badge/ROS_2-Jazzy-22314E?logo=ros)](https://docs.ros.org/) [![Gazebo](https://img.shields.io/badge/Gazebo-Harmonic-FF6600?logo=gazebo)](https://gazebosim.org/home) [![CasADi](https://img.shields.io/badge/CasADi-F5F5F5?logo=data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAABAAAAAOBAMAAADUAYG5AAAAMFBMVEWdAACeAAAAAAChAAChAAAAAABvAAA5AABtAAD%2FAAAAAAACAAAAAAACAAAAAAAAAADQavrOAAAAEHRSTlNlIdSj46hIEj0BAVJuLY73WG4BLQAAAIlJREFUeNoBfgCB%2FwGqAGr2lppwAAIAAL8AAAMAAAGqAv%2F%2FIOMN8AIAHgMEEP3xAAQC4DTw0AD%2FEAIOADL8AAAA8wIQAPRQAAAA%2FwIgNG3AAAAA%2BQPzR%2F0o4AAAKwMQEwDy9wABPQTSS8XmCDJTHwCqsv%2FDAv9dqgNV%2FOr04R0fAAGqAAD3%2BRAAAB5RK32R%2BV3nAAAAAElFTkSuQmCC)](https://web.casadi.org/) [![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)](https://opencv.org/)
+
 ROS 2 workspace for the 2026 competition drone. Vehicle packages live in `src/`;
 the competition world, NPCs, and score tracker are provided by the Git submodule
 in `vendor/2026_competition/`.
