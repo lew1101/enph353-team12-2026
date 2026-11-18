@@ -1,0 +1,17 @@
+optical_flow_node:
+  ros__parameters:
+    use_sim_time: true
+    max_corners: 200
+    corner_quality_level: 0.01
+    min_corner_distance_px: 10.0
+    roi_min_fraction: 0.15
+    roi_max_fraction: 0.9
+    lk_window_size_px: 21
+    lk_max_pyramid_level: 3
+    min_inliers: 12
+    ransac_threshold_px: 1.5
+    flow_std_floor: 0.01
+    min_spread: 0.02
+    ransac_max_iterations: 2000
+    ransac_confidence: 0.99
+    ransac_refine_iterations: 10

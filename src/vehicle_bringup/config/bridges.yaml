@@ -1,0 +1,49 @@
+drone_sensor_bridge:
+  ros__parameters:
+    use_sim_time: true
+    bridge_names: [camera_info, flow_image, flow_camera_info, imu, altitude]
+    bridges:
+      # Sensor measurements from Gazebo.
+      camera_info:
+        ros_topic_name: /camera/camera_info
+        gz_topic_name: /camera/camera_info
+        ros_type_name: sensor_msgs/msg/CameraInfo
+        gz_type_name: gz.msgs.CameraInfo
+        direction: GZ_TO_ROS
+      flow_image:
+        ros_topic_name: /optical_flow/image_raw
+        gz_topic_name: /optical_flow/image_raw
+        ros_type_name: sensor_msgs/msg/Image
+        gz_type_name: gz.msgs.Image
+        direction: GZ_TO_ROS
+      flow_camera_info:
+        ros_topic_name: /optical_flow/camera_info
+        gz_topic_name: /optical_flow/camera_info
+        ros_type_name: sensor_msgs/msg/CameraInfo
+        gz_type_name: gz.msgs.CameraInfo
+        direction: GZ_TO_ROS
+      imu:
+        ros_topic_name: /imu/data
+        gz_topic_name: /imu/data
+        ros_type_name: sensor_msgs/msg/Imu
+        gz_type_name: gz.msgs.IMU
+        direction: GZ_TO_ROS
+      altitude:
+        ros_topic_name: /lidar/altitude
+        gz_topic_name: /lidar/altitude
+        ros_type_name: sensor_msgs/msg/LaserScan
+        gz_type_name: gz.msgs.LaserScan
+        direction: GZ_TO_ROS
+
+vehicle_wrench_bridge:
+  ros__parameters:
+    use_sim_time: true
+    bridge_names: [wrench_cmd]
+    bridges:
+      # Force (N) and torque (N m) in base_link axes.
+      wrench_cmd:
+        ros_topic_name: /vehicle/wrench_cmd
+        gz_topic_name: /vehicle/wrench_cmd
+        ros_type_name: geometry_msgs/msg/Wrench
+        gz_type_name: gz.msgs.Wrench
+        direction: ROS_TO_GZ

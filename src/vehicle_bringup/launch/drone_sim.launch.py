@@ -18,6 +18,8 @@ def generate_launch_description():
     robot_share = FindPackageShare("vehicle_description")
     bringup_share = FindPackageShare("vehicle_bringup")
 
+    bridge_params = PathJoinSubstitution([bringup_share, "config", "bridges.yaml"])
+
     return LaunchDescription(
         [
             DeclareLaunchArgument(
@@ -55,6 +57,7 @@ def generate_launch_description():
                     )
                 ),
                 launch_arguments={
+                    "on_exit_shutdown": "true",
                     "urdf_file": PathJoinSubstitution([robot_share, "urdf", "drone.urdf.xacro"]),
                     "gz_extra_args": [
                         "--render-engine-server ",
@@ -67,28 +70,14 @@ def generate_launch_description():
                 executable="parameter_bridge",
                 name="vehicle_wrench_bridge",
                 output="screen",
-                parameters=[
-                    {
-                        "config_file": PathJoinSubstitution(
-                            [bringup_share, "config", "wrench_bridge.yaml"]
-                        ),
-                        "use_sim_time": True,
-                    }
-                ],
+                parameters=[bridge_params],
             ),
             Node(
                 package="ros_gz_bridge",
                 executable="parameter_bridge",
                 name="drone_sensor_bridge",
                 output="screen",
-                parameters=[
-                    {
-                        "config_file": PathJoinSubstitution(
-                            [bringup_share, "config", "drone_sensors_bridge.yaml"]
-                        ),
-                        "use_sim_time": True,
-                    }
-                ],
+                parameters=[bridge_params],
             ),
             Node(
                 package="rqt_gui",
@@ -106,13 +95,19 @@ def generate_launch_description():
                 output="screen",
             ),
             Node(
+                package="vehicle_perception",
+                executable="optical_flow_node",
+                name="optical_flow_node",
+                output="screen",
+                parameters=[PathJoinSubstitution([bringup_share, "config", "optical_flow.yaml"])],
+            ),
+            Node(
                 package="vehicle_localization",
                 executable="eskf_node",
                 name="eskf_node",
                 output="screen",
                 parameters=[
-                    PathJoinSubstitution([bringup_share, "config", "eskf_config.yaml"]),
-                    {"use_sim_time": True},
+                    PathJoinSubstitution([bringup_share, "config", "eskf.yaml"]),
                 ],
             ),
         ]

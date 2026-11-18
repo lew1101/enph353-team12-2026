@@ -1,5 +1,6 @@
 eskf_node:
   ros__parameters:
+    use_sim_time: true
     odom_frame: odom
     body_frame: base_link
     imu_frame: imu_link
@@ -27,6 +28,10 @@ eskf_node:
     lidar_offset: [-0.012, 0.0, -0.01425]
     camera_offset: [0.0, 0.0, -0.01425]
     camera_to_body: [0.0, -1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, -1.0]
+    backward_reset_threshold_s: 1.0
+    odometry_queue_depth: 10
+    frame_warning_interval_ms: 5000
+    pending_measurement_capacity: 128
     max_imu_dt: 0.1
     max_measurement_delay: 0.02
 

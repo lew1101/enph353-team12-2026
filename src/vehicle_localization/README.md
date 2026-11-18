@@ -22,8 +22,8 @@ also run directly with
 | `odometry/filtered` | `nav_msgs/msg/Odometry` | Published on each valid IMU sample, stamped with sensor time. Pose in `odom`, twist in `base_link`, covariance arrays are left at zero. |
 
 Inputs use sensor-data QoS (best effort); odometry uses reliable QoS. No ground
-truth is consumed and no TF is broadcast. Run the frontend with
-`ros2 run vehicle_perception optical_flow_node` alongside the camera bridge.
+truth is consumed and no TF is broadcast. The drone simulation launch starts
+the optical flow frontend alongside the camera bridge.
 It reads `optical_flow/image_raw` and waits for `/optical_flow/camera_info` at startup. IMU and LiDAR
 alone do not constrain horizontal position,
 velocity, or yaw drift.
@@ -70,7 +70,7 @@ than one second, or a failed prediction causes reinitialization. Small backward
 IMU jumps are treated as reordered packets. The node's clock setting alone does
 not change integration: sensor timestamps determine filter time.
 
-`config/eskf.yaml` includes mounts, noise, gates, gravity, and initialization.
+`vehicle_bringup/config/eskf.yaml` includes mounts, noise, gates, gravity, and initialization.
 All estimator parameters are required; there are no C++ fallback values. Missing
 parameters fail at startup with the parameter name. The YAML also includes
 `initial_velocity`, `initial_gyro_bias`,
