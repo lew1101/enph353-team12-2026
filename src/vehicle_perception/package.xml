@@ -9,7 +9,11 @@
 
   <depend>rclpy</depend>
   <depend>python3-opencv</depend>
-  <depend>cvbridge</depend>
+  <depend>python3-numpy</depend>
+  <depend>cv_bridge</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>vehicle_interfaces</depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

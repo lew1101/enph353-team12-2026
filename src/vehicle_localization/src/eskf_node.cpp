@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -11,14 +12,15 @@
 
 #include <rclcpp/rclcpp.hpp>
 
-#include <geometry_msgs/msg/vector3_stamped.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
 
+#include <Eigen/Cholesky>
 #include <Eigen/Geometry>
 
 #include "builtin_interfaces/msg/time.hpp"
+#include "vehicle_interfaces/msg/optical_flow.hpp"
 #include "vehicle_localization/eskf.hpp"
 #include "vehicle_localization/state_indices.h"
 
@@ -73,7 +75,7 @@ struct NodeConfig {
         std::string frame;
         ESKF::Vector3 camera_offset;
         ESKF::Rotation3 camera_to_body;
-        ESKF::Scalar variance, nis_threshold;
+        ESKF::Scalar nis_threshold;
     } flow;
 
     ProcessNoiseConfig noise;
@@ -90,6 +92,7 @@ struct LidarMeasurement {
 
 struct OpticalFlowMeasurement {
     ESKF::Measurement<2> normalized_flow;
+    ESKF::MeasurementCovariance<2> covariance;
 };
 
 struct PendingMeasurement {
@@ -115,16 +118,16 @@ class ESKFNode : public rclcpp::Node {
 
         imu_subscription_ = create_subscription<sensor_msgs::msg::Imu>(
             "imu/data", rclcpp::SensorDataQoS(),
-            [this](sensor_msgs::msg::Imu::ConstSharedPtr msg) { onImu(*msg); });
+            [this](const sensor_msgs::msg::Imu::ConstSharedPtr& msg) { onImu(*msg); });
 
         lidar_subscription_ = create_subscription<sensor_msgs::msg::LaserScan>(
             "lidar/altitude", rclcpp::SensorDataQoS(),
-            [this](sensor_msgs::msg::LaserScan::ConstSharedPtr msg) { onLidar(*msg); });
+            [this](const sensor_msgs::msg::LaserScan::ConstSharedPtr& msg) { onLidar(*msg); });
 
-        flow_subscription_ = create_subscription<geometry_msgs::msg::Vector3Stamped>(
+        flow_subscription_ = create_subscription<vehicle_interfaces::msg::OpticalFlow>(
             "optical_flow/normalized", rclcpp::SensorDataQoS(),
-            [this](geometry_msgs::msg::Vector3Stamped::ConstSharedPtr msg) {
-                onOpticalFlow(*msg);
+            [this](const vehicle_interfaces::msg::OpticalFlow::ConstSharedPtr& msg) {
+                onOpticalFlow(msg);
             });
 
         RCLCPP_INFO(get_logger(), "ESKF ready; waiting for IMU data");
@@ -160,7 +163,8 @@ class ESKFNode : public rclcpp::Node {
 
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 3; ++col) {
-                config.flow.camera_to_body(row, col) = rotation[3 * row + col];
+                config.flow.camera_to_body(row, col) =
+                    static_cast<ESKF::Scalar>(rotation[3 * row + col]);
             }
         }
 
@@ -198,7 +202,6 @@ class ESKFNode : public rclcpp::Node {
         config.noise.accel_bias = scalarParameter("accel_bias_random_walk");
         config.noise.ground_height = scalarParameter("ground_height_random_walk");
         config.lidar.variance = scalarParameter("lidar_variance");
-        config.flow.variance = scalarParameter("flow_variance");
         config.lidar.nis_threshold = scalarParameter("lidar_nis_threshold");
         config.flow.nis_threshold = scalarParameter("flow_nis_threshold");
 
@@ -403,13 +406,30 @@ class ESKFNode : public rclcpp::Node {
         submit({rclcpp::Time(msg.header.stamp).nanoseconds(), LidarMeasurement{msg.ranges[0]}});
     }
 
-    void onOpticalFlow(const geometry_msgs::msg::Vector3Stamped& msg) {
-        ESKF::Measurement<2> flow(msg.vector.x, msg.vector.y);
-        if (!frameMatches(msg.header.frame_id, config_.flow.frame) || !flow.allFinite()) {
+    void onOpticalFlow(const vehicle_interfaces::msg::OpticalFlow::ConstSharedPtr& msg) {
+        const auto fits_scalar = [](double value) {
+            return std::isfinite(value) &&
+                   std::abs(value) <= std::numeric_limits<ESKF::Scalar>::max();
+        };
+        if (!frameMatches(msg->header.frame_id, config_.flow.frame) ||
+            !std::all_of(msg->flow.begin(), msg->flow.end(), fits_scalar) ||
+            !std::all_of(msg->covariance.begin(), msg->covariance.end(), fits_scalar) ||
+            msg->covariance[1] != msg->covariance[2]) {
             return;
         }
 
-        submit({rclcpp::Time(msg.header.stamp).nanoseconds(), OpticalFlowMeasurement{flow}});
+        const ESKF::Measurement<2> flow(static_cast<ESKF::Scalar>(msg->flow[0]),
+                                        static_cast<ESKF::Scalar>(msg->flow[1]));
+        ESKF::MeasurementCovariance<2> R;
+        R << static_cast<ESKF::Scalar>(msg->covariance[0]),
+            static_cast<ESKF::Scalar>(msg->covariance[1]),
+            static_cast<ESKF::Scalar>(msg->covariance[2]),
+            static_cast<ESKF::Scalar>(msg->covariance[3]);
+        if (R.llt().info() != Eigen::Success) {
+            return;
+        }
+
+        submit({rclcpp::Time(msg->header.stamp).nanoseconds(), OpticalFlowMeasurement{flow, R}});
     }
 
     Eigen::Quaternionf orientation() const {
@@ -447,8 +467,7 @@ class ESKFNode : public rclcpp::Node {
         if (runtime_.height_initialized) {
             runtime_.filter->updateOpticalFlow(
                 measurement.normalized_flow, runtime_.previous_imu, config_.flow.camera_to_body,
-                config_.flow.camera_offset,
-                ESKF::MeasurementCovariance<2>::Identity() * config_.flow.variance,
+                config_.flow.camera_offset, measurement.covariance,
                 config_.flow.nis_threshold);
         }
     }
@@ -491,7 +510,7 @@ class ESKFNode : public rclcpp::Node {
     rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odometry_;
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscription_;
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr lidar_subscription_;
-    rclcpp::Subscription<geometry_msgs::msg::Vector3Stamped>::SharedPtr flow_subscription_;
+    rclcpp::Subscription<vehicle_interfaces::msg::OpticalFlow>::SharedPtr flow_subscription_;
 };
 } // namespace vehicle_localization
 
