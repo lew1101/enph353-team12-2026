@@ -94,6 +94,13 @@ def generate_launch_description():
                 output="screen",
             ),
             Node(
+                package="vehicle_perception",
+                executable="optical_flow_node",
+                name="optical_flow_node",
+                output="screen",
+                parameters=[PathJoinSubstitution([bringup_share, "config", "optical_flow.yaml"])],
+            ),
+            Node(
                 package="vehicle_localization",
                 executable="eskf_node",
                 name="eskf_node",
