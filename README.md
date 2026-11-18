@@ -62,14 +62,18 @@ database step requires `jq`.
 
 ## Run the simulation
 
+Set `team` and `password` in `src/vehicle_bringup/config/time_trial.yaml` before
+starting the simulation. The same file holds flight gains, distances, and timeouts.
+
 ```bash
 ./run.sh
 ```
 
 `run.sh` sources the built workspace and launches
 `vehicle_bringup drone_sim.launch.py`. This starts the competition world, drone,
-sensor and wrench bridges, NPCs, and score tracker. Stop it with **Ctrl+C** in
-the launch terminal. The launch does not start an autonomous flight controller.
+sensor and wrench bridges, NPCs, score tracker, and time-trial controller. The
+controller waits for fresh, stable odometry and subscribers on the wrench and
+score topics before starting the trial. Stop bringup with **Ctrl+C**.
 
 The default sensor renderer is Ogre2. To try Ogre when troubleshooting rendering:
 

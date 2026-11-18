@@ -109,5 +109,12 @@ def generate_launch_description():
                     PathJoinSubstitution([bringup_share, "config", "eskf.yaml"]),
                 ],
             ),
+            Node(
+                package="vehicle_control",
+                executable="time_trial",
+                name="time_trial",
+                output="screen",
+                parameters=[PathJoinSubstitution([bringup_share, "config", "time_trial.yaml"])],
+            ),
         ]
     )
