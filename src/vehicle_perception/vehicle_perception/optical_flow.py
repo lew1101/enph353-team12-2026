@@ -4,6 +4,7 @@ from cv_bridge import CvBridge, CvBridgeError
 from numpy.typing import NDArray
 from rclpy.duration import Duration
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
 from rclpy.wait_for_message import wait_for_message
@@ -14,16 +15,39 @@ from vehicle_interfaces.msg import OpticalFlow
 
 
 class OpticalFlowNode(Node):
-    MAX_CORNERS = 200
-    CORNER_QUALITY_LEVEL = 0.01
-    MIN_CORNER_DISTANCE_PX = 10
-    ROI_MIN_FRACTION = 0.15
-    ROI_MAX_FRACTION = 0.90
-    LK_WINDOW_SIZE_PX = (21, 21)
-    LK_MAX_PYRAMID_LEVEL = 3
-
     def __init__(self):
         super().__init__("optical_flow_node")
+
+        def required(name, kind, minimum=0, maximum=np.inf):
+            self.declare_parameter(name, kind)
+            value = self.get_parameter(name).value
+            if not np.isfinite(value) or not minimum <= value <= maximum:
+                raise ValueError(f"{name} must be finite and in [{minimum}, {maximum}].")
+            return value
+
+        self.max_corners = required("max_corners", Parameter.Type.INTEGER, 1)
+        self.corner_quality_level = required(
+            "corner_quality_level", Parameter.Type.DOUBLE, np.finfo(float).tiny, 1
+        )
+        self.min_corner_distance_px = required("min_corner_distance_px", Parameter.Type.DOUBLE)
+        self.roi_min_fraction = required("roi_min_fraction", Parameter.Type.DOUBLE, 0, 1)
+        self.roi_max_fraction = required("roi_max_fraction", Parameter.Type.DOUBLE, 0, 1)
+        self.lk_window_size_px = required("lk_window_size_px", Parameter.Type.INTEGER, 3)
+        self.lk_max_pyramid_level = required("lk_max_pyramid_level", Parameter.Type.INTEGER)
+        self.min_inliers = required("min_inliers", Parameter.Type.INTEGER, 4)
+        self.ransac_threshold_px = required(
+            "ransac_threshold_px", Parameter.Type.DOUBLE, np.finfo(float).tiny
+        )
+        self.flow_std_floor = required("flow_std_floor", Parameter.Type.DOUBLE)
+        self.min_spread = required("min_spread", Parameter.Type.DOUBLE)
+        self.ransac_max_iterations = required("ransac_max_iterations", Parameter.Type.INTEGER, 1)
+        self.ransac_confidence = required("ransac_confidence", Parameter.Type.DOUBLE)
+        self.ransac_refine_iterations = required("ransac_refine_iterations", Parameter.Type.INTEGER)
+
+        if self.roi_min_fraction >= self.roi_max_fraction:
+            raise ValueError("roi_min_fraction must be less than roi_max_fraction.")
+        if not 0 < self.ransac_confidence < 1:
+            raise ValueError("ransac_confidence must be strictly between zero and one.")
 
         self._cv_bridge = CvBridge()
 
@@ -109,11 +133,6 @@ class OpticalFlowNode(Node):
         prev_points,
         curr_points,
         dt,
-        *,
-        min_inliers=12,
-        ransac_threshold_px=1.5,
-        flow_std_floor=0.01,
-        min_spread=0.02,
     ):
         if not np.isfinite(dt) or dt <= 0.0:
             return None
@@ -121,7 +140,7 @@ class OpticalFlowNode(Node):
         if prev_points.shape != curr_points.shape:
             raise ValueError("Point arrays must have matching shapes.")
 
-        if len(prev_points) < min_inliers:
+        if len(prev_points) < self.min_inliers:
             return None
 
         # just in case, make sure the right shape
@@ -139,7 +158,7 @@ class OpticalFlowNode(Node):
         n_p0 = (p0 - c) / f
         n_p1 = (p1 - c) / f
 
-        threshold = ransac_threshold_px / np.sqrt(fx * fy)
+        threshold = self.ransac_threshold_px / np.sqrt(fx * fy)
 
         # model = [M | t]
         # RANSAC fits p' = R*p + t
@@ -149,9 +168,9 @@ class OpticalFlowNode(Node):
             n_p1,
             method=cv2.RANSAC,
             ransacReprojThreshold=threshold,
-            maxIters=2000,
-            confidence=0.99,
-            refineIters=10,
+            maxIters=self.ransac_max_iterations,
+            confidence=self.ransac_confidence,
+            refineIters=self.ransac_refine_iterations,
         )
 
         if model is None or mask is None:
@@ -163,12 +182,12 @@ class OpticalFlowNode(Node):
         n_p1 = n_p1[inliers]
         n = len(n_p0)
 
-        if n < max(min_inliers, 4):
+        if n < max(self.min_inliers, 4):
             return None
 
         dev = n_p0 - n_p0.mean(axis=0)
         spread = np.linalg.svd(dev, compute_uv=False)
-        if spread[-1] / np.sqrt(n) < min_spread:
+        if spread[-1] / np.sqrt(n) < self.min_spread:
             return None
 
         R = model[:, :2]
@@ -197,7 +216,7 @@ class OpticalFlowNode(Node):
         centre_leverage = centre @ np.linalg.solve(B.T @ B, centre)
 
         flow_cov = centre_leverage * track_cov
-        flow_cov += flow_std_floor**2 * np.eye(2)
+        flow_cov += self.flow_std_floor**2 * np.eye(2)
 
         flow_cov = 0.5 * (flow_cov + flow_cov.T)  # enforce symmetry
 
@@ -217,15 +236,15 @@ class OpticalFlowNode(Node):
 
         mask = np.zeros((height, width), dtype=np.uint8)
         mask[
-            int(self.ROI_MIN_FRACTION * height) : int(self.ROI_MAX_FRACTION * height),
-            int(self.ROI_MIN_FRACTION * width) : int(self.ROI_MAX_FRACTION * width),
+            int(self.roi_min_fraction * height) : int(self.roi_max_fraction * height),
+            int(self.roi_min_fraction * width) : int(self.roi_max_fraction * width),
         ] = 255
 
         p0 = cv2.goodFeaturesToTrack(
             self._prev_gray,
-            maxCorners=self.MAX_CORNERS,
-            qualityLevel=self.CORNER_QUALITY_LEVEL,
-            minDistance=self.MIN_CORNER_DISTANCE_PX,
+            maxCorners=self.max_corners,
+            qualityLevel=self.corner_quality_level,
+            minDistance=self.min_corner_distance_px,
             mask=mask,
         )
 
@@ -237,8 +256,8 @@ class OpticalFlowNode(Node):
             gray,
             p0,
             None,
-            winSize=self.LK_WINDOW_SIZE_PX,
-            maxLevel=self.LK_MAX_PYRAMID_LEVEL,
+            winSize=(self.lk_window_size_px, self.lk_window_size_px),
+            maxLevel=self.lk_max_pyramid_level,
         )
 
         if p1 is None or status is None:
