@@ -26,9 +26,6 @@
 
 namespace vehicle_localization {
 namespace {
-constexpr int64_t kBackwardResetThresholdNs = 1000000000LL;
-constexpr std::size_t kPendingMeasurementCapacity = 128;
-
 struct InitialConditions {
     ESKF::State state = ESKF::State::Zero();
     ESKF::ErrorStateCovariance covariance = ESKF::ErrorStateCovariance::Zero();
@@ -55,6 +52,7 @@ struct ProcessNoiseConfig {
 };
 
 struct NodeConfig {
+    int64_t frame_warning_interval_ms;
     InitialConditions initial;
     std::string odom_frame, body_frame;
     ESKF::Vector3 gravity;
@@ -81,6 +79,8 @@ struct NodeConfig {
     ProcessNoiseConfig noise;
 
     struct TimingConfig {
+        ESKF::Scalar backward_reset_threshold_s;
+        std::size_t pending_measurement_capacity;
         ESKF::Scalar max_imu_dt;
         ESKF::Scalar max_measurement_delay;
     } timing;
@@ -114,7 +114,8 @@ struct RuntimeState {
 class ESKFNode : public rclcpp::Node {
   public:
     ESKFNode() : Node("eskf_node"), config_(loadParameters()) {
-        odometry_ = create_publisher<nav_msgs::msg::Odometry>("odometry/filtered", 10);
+        odometry_ = create_publisher<nav_msgs::msg::Odometry>(
+            "odometry/filtered", positiveIntegerParameter("odometry_queue_depth"));
 
         imu_subscription_ = create_subscription<sensor_msgs::msg::Imu>(
             "imu/data", rclcpp::SensorDataQoS(),
@@ -194,6 +195,10 @@ class ESKFNode : public rclcpp::Node {
             declare_parameter<bool>("initialize_height_from_lidar");
         config.initial.state(STATE_GND_HEIGHT) = scalarParameter("initial_ground_height", false);
 
+        config.timing.backward_reset_threshold_s = scalarParameter("backward_reset_threshold_s");
+        config.timing.pending_measurement_capacity =
+            positiveIntegerParameter("pending_measurement_capacity");
+        config.frame_warning_interval_ms = positiveIntegerParameter("frame_warning_interval_ms");
         config.timing.max_imu_dt = scalarParameter("max_imu_dt");
         config.timing.max_measurement_delay = scalarParameter("max_measurement_delay");
         config.noise.gyro = scalarParameter("gyro_noise_density");
@@ -241,6 +246,14 @@ class ESKFNode : public rclcpp::Node {
         return result;
     }
 
+    int64_t positiveIntegerParameter(const std::string& name) {
+        const auto value = declare_parameter<int64_t>(name);
+        if (value <= 0) {
+            throw std::invalid_argument(name + " must be positive");
+        }
+        return value;
+    }
+
     float scalarParameter(const std::string& name, bool positive = true) {
         const float result = declare_parameter<double>(name);
         if (!std::isfinite(result) || (positive && result <= 0.0f)) {
@@ -255,7 +268,7 @@ class ESKFNode : public rclcpp::Node {
         if (actual == expected) {
             return true;
         }
-        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000,
+        RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), config_.frame_warning_interval_ms,
                              "Ignoring sensor frame '%s'; expected '%s'", actual.c_str(),
                              expected.c_str());
         return false;
@@ -322,7 +335,7 @@ class ESKFNode : public rclcpp::Node {
                           int64_t stamp_ns) {
         if (runtime_.filter && stamp_ns <= runtime_.stamp_ns) {
             // Small reversals are reordered packets; a large reversal is a simulation reset.
-            if (runtime_.stamp_ns - stamp_ns > kBackwardResetThresholdNs) {
+            if ((runtime_.stamp_ns - stamp_ns) * 1e-9 > config_.timing.backward_reset_threshold_s) {
                 RCLCPP_WARN(get_logger(), "IMU time moved backwards; resetting ESKF");
                 resetRuntime();
             } else {
@@ -380,7 +393,7 @@ class ESKFNode : public rclcpp::Node {
         }
 
         if ((pending.stamp_ns - runtime_.stamp_ns) * 1e-9 > config_.timing.max_imu_dt ||
-            runtime_.pending_measurements.size() >= kPendingMeasurementCapacity) {
+            runtime_.pending_measurements.size() >= config_.timing.pending_measurement_capacity) {
             return;
         }
 

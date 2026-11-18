@@ -99,8 +99,7 @@ def generate_launch_description():
                 name="eskf_node",
                 output="screen",
                 parameters=[
-                    PathJoinSubstitution([bringup_share, "config", "eskf_config.yaml"]),
-                    {"use_sim_time": True},
+                    PathJoinSubstitution([bringup_share, "config", "eskf.yaml"]),
                 ],
             ),
         ]
