@@ -18,6 +18,8 @@ def generate_launch_description():
     robot_share = FindPackageShare("vehicle_description")
     bringup_share = FindPackageShare("vehicle_bringup")
 
+    bridge_params = PathJoinSubstitution([bringup_share, "config", "bridges.yaml"])
+
     return LaunchDescription(
         [
             DeclareLaunchArgument(
@@ -67,28 +69,14 @@ def generate_launch_description():
                 executable="parameter_bridge",
                 name="vehicle_wrench_bridge",
                 output="screen",
-                parameters=[
-                    {
-                        "config_file": PathJoinSubstitution(
-                            [bringup_share, "config", "wrench_bridge.yaml"]
-                        ),
-                        "use_sim_time": True,
-                    }
-                ],
+                parameters=[bridge_params],
             ),
             Node(
                 package="ros_gz_bridge",
                 executable="parameter_bridge",
                 name="drone_sensor_bridge",
                 output="screen",
-                parameters=[
-                    {
-                        "config_file": PathJoinSubstitution(
-                            [bringup_share, "config", "drone_sensors_bridge.yaml"]
-                        ),
-                        "use_sim_time": True,
-                    }
-                ],
+                parameters=[bridge_params],
             ),
             Node(
                 package="rqt_gui",
