@@ -1,0 +1,259 @@
+import cv2
+import numpy as np
+from cv_bridge import CvBridge, CvBridgeError
+from numpy.typing import NDArray
+from rclpy.duration import Duration
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from rclpy.wait_for_message import wait_for_message
+from sensor_msgs.msg import CameraInfo, Image
+from std_msgs.msg import Header
+
+from vehicle_interfaces.msg import OpticalFlow
+
+
+class OpticalFlowNode(Node):
+    MAX_CORNERS = 200
+    CORNER_QUALITY_LEVEL = 0.01
+    MIN_CORNER_DISTANCE_PX = 10
+    ROI_MIN_FRACTION = 0.15
+    ROI_MAX_FRACTION = 0.90
+    LK_WINDOW_SIZE_PX = (21, 21)
+    LK_MAX_PYRAMID_LEVEL = 3
+
+    def __init__(self):
+        super().__init__("optical_flow_node")
+
+        self._cv_bridge = CvBridge()
+
+        self._prev_gray = None
+        self._prev_stamp = None
+
+        info: CameraInfo | None
+
+        success, info = wait_for_message(
+            CameraInfo,
+            self,
+            "/optical_flow/camera_info",
+            qos_profile=qos_profile_sensor_data,
+            time_to_wait=-1,
+        )
+
+        if not success:
+            return
+
+        if info is None:
+            raise Exception("failed to get camera intrinsics")
+
+        self._K = np.asarray(info.k, dtype=np.float64).reshape(3, 3)
+
+        self._image_feed_sub = self.create_subscription(
+            Image,
+            "optical_flow/image_raw",
+            self.on_image_callback,
+            qos_profile_sensor_data,
+        )
+
+        self._flow_pub = self.create_publisher(
+            OpticalFlow,
+            "optical_flow/normalized",
+            qos_profile_sensor_data,
+        )
+
+    def on_image_callback(self, msg: Image) -> None:
+        try:
+            gray = self._cv_bridge.imgmsg_to_cv2(msg, desired_encoding="mono8")
+        except CvBridgeError as exc:
+            self.get_logger().warning(f"Image conversion failed: {exc}")
+            return
+
+        stamp = Time.from_msg(msg.header.stamp)
+
+        try:
+            if self._prev_gray is not None and self._prev_stamp is not None:
+                interval_ns = (stamp - self._prev_stamp).nanoseconds
+                if interval_ns <= 0 or gray.shape != self._prev_gray.shape:
+                    return
+                dt = interval_ns * 1e-9
+
+                tracks = self.track_features(gray)
+                if tracks is None:
+                    return
+
+                prev_points, curr_points = tracks
+
+                flow_result = self.estimate_centre_flow(prev_points, curr_points, dt)
+                if flow_result is None:
+                    return
+
+                flow, flow_cov = flow_result
+                midpoint = self._prev_stamp + Duration(nanoseconds=interval_ns // 2)
+
+                self._flow_pub.publish(
+                    OpticalFlow(
+                        header=Header(stamp=midpoint.to_msg(), frame_id=msg.header.frame_id),
+                        flow=flow.tolist(),
+                        covariance=flow_cov.ravel(order="C").tolist(),
+                        dt=dt,
+                        num_features_tracked=len(prev_points),
+                    )
+                )
+
+        finally:
+            self._prev_gray = gray.copy()
+            self._prev_stamp = stamp
+
+    def estimate_centre_flow(
+        self,
+        prev_points,
+        curr_points,
+        dt,
+        *,
+        min_inliers=12,
+        ransac_threshold_px=1.5,
+        flow_std_floor=0.01,
+        min_spread=0.02,
+    ):
+        if not np.isfinite(dt) or dt <= 0.0:
+            return None
+
+        if prev_points.shape != curr_points.shape:
+            raise ValueError("Point arrays must have matching shapes.")
+
+        if len(prev_points) < min_inliers:
+            return None
+
+        # just in case, make sure the right shape
+        p0 = np.asarray(prev_points, dtype=np.float64).reshape(-1, 2)
+        p1 = np.asarray(curr_points, dtype=np.float64).reshape(-1, 2)
+
+        fx = self._K[0, 0]
+        fy = self._K[1, 1]
+        cx = self._K[0, 2]
+        cy = self._K[1, 2]
+
+        f = np.array([fx, fy], dtype=np.float32)
+        c = np.array([cx, cy], dtype=np.float32)
+
+        n_p0 = (p0 - c) / f
+        n_p1 = (p1 - c) / f
+
+        threshold = ransac_threshold_px / np.sqrt(fx * fy)
+
+        # model = [M | t]
+        # RANSAC fits p' = R*p + t
+        # where R is rotation, and t is translation
+        model, mask = cv2.estimateAffine2D(
+            n_p0,
+            n_p1,
+            method=cv2.RANSAC,
+            ransacReprojThreshold=threshold,
+            maxIters=2000,
+            confidence=0.99,
+            refineIters=10,
+        )
+
+        if model is None or mask is None:
+            return None
+
+        inliers = mask.ravel().astype(bool)
+
+        n_p0 = n_p0[inliers]
+        n_p1 = n_p1[inliers]
+        n = len(n_p0)
+
+        if n < max(min_inliers, 4):
+            return None
+
+        dev = n_p0 - n_p0.mean(axis=0)
+        spread = np.linalg.svd(dev, compute_uv=False)
+        if spread[-1] / np.sqrt(n) < min_spread:
+            return None
+
+        R = model[:, :2]
+        t = model[:, 2]
+
+        flow = t / dt
+
+        # p1_hat = R*p0 + t
+        # => p1_hat^T = p0^T * R^T + t^T
+        n_p1_pred = n_p0 @ R.T + t
+
+        residual_flow = (n_p1 - n_p1_pred) / dt
+
+        # assume independent track errors, with equal covariance
+
+        # divide by n-3 because affine fit estimates 3 coeffs per flow component
+        # e.g: fx = bx + axx*x + axy*y
+        # per track residual, assume
+        track_cov = residual_flow.T @ residual_flow / (n - 3)
+
+        # transfer to homogenous coords
+        B = np.column_stack((n_p0, np.ones(n)))
+
+        # fitted flow at the centre selects the translational component only
+        centre = np.array([0.0, 0.0, 1.0])  # (0, 0)
+        centre_leverage = centre @ np.linalg.solve(B.T @ B, centre)
+
+        flow_cov = centre_leverage * track_cov
+        flow_cov += flow_std_floor**2 * np.eye(2)
+
+        flow_cov = 0.5 * (flow_cov + flow_cov.T)  # enforce symmetry
+
+        return flow, flow_cov
+
+    def track_features(
+        self, gray: NDArray[np.uint8]
+    ) -> tuple[NDArray[np.float32], NDArray[np.float32]] | None:
+        p0: NDArray[np.float32] | None
+        p1: NDArray[np.float32] | None
+        status: NDArray[np.uint8] | None
+
+        if self._prev_gray is None:
+            return
+
+        height, width = self._prev_gray.shape
+
+        mask = np.zeros((height, width), dtype=np.uint8)
+        mask[
+            int(self.ROI_MIN_FRACTION * height) : int(self.ROI_MAX_FRACTION * height),
+            int(self.ROI_MIN_FRACTION * width) : int(self.ROI_MAX_FRACTION * width),
+        ] = 255
+
+        p0 = cv2.goodFeaturesToTrack(
+            self._prev_gray,
+            maxCorners=self.MAX_CORNERS,
+            qualityLevel=self.CORNER_QUALITY_LEVEL,
+            minDistance=self.MIN_CORNER_DISTANCE_PX,
+            mask=mask,
+        )
+
+        if p0 is None:
+            return
+
+        p1, status, _ = cv2.calcOpticalFlowPyrLK(
+            self._prev_gray,
+            gray,
+            p0,
+            None,
+            winSize=self.LK_WINDOW_SIZE_PX,
+            maxLevel=self.LK_MAX_PYRAMID_LEVEL,
+        )
+
+        if p1 is None or status is None:
+            return
+
+        p0 = p0.reshape(-1, 2)
+        p1 = p1.reshape(-1, 2)
+        valid = (
+            status.ravel().astype(bool)
+            & np.isfinite(p0).all(axis=1)
+            & np.isfinite(p1).all(axis=1)
+            & (p1[:, 0] >= 0)
+            & (p1[:, 0] < width)
+            & (p1[:, 1] >= 0)
+            & (p1[:, 1] < height)
+        )
+
+        return p0[valid], p1[valid]

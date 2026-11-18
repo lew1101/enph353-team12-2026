@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'optical_flow_node = vehicle_perception.__main__:main',
         ],
     },
 )

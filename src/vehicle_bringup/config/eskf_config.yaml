@@ -37,6 +37,5 @@ eskf_node:
     accel_bias_random_walk: 0.0001
     ground_height_random_walk: 0.001
     lidar_variance: 0.0001
-    flow_variance: 0.01
     lidar_nis_threshold: 9.0
     flow_nis_threshold: 9.21
