@@ -88,6 +88,16 @@ add_library(eskf STATIC
 
 add_dependencies(eskf eskf_codegen)
 
+set_property(
+    SOURCE ${GENERATED_SOURCES}
+    TARGET_DIRECTORY eskf
+    APPEND PROPERTY 
+        COMPILE_OPTIONS 
+            -Wno-unused-parameter 
+            -fsingle-precision-constant
+            -Wdouble-promotion
+)
+
 target_include_directories(eskf
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

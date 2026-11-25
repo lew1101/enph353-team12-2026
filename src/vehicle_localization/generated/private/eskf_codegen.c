@@ -18,7 +18,7 @@ extern "C" {
   #define CASADI_PREFIX(ID) eskf_codegen_ ## ID
 #endif
 
-#include <math.h>
+#include <tgmath.h>
 
 #ifndef casadi_real
 #define casadi_real float
@@ -41,31 +41,16 @@ extern "C" {
 #define casadi_s6 CASADI_PREFIX(s6)
 #define casadi_sq CASADI_PREFIX(sq)
 
-/* Symbol visibility in DLLs */
-#ifndef CASADI_SYMBOL_EXPORT
-  #if defined(_WIN32) || defined(__WIN32__) || defined(__CYGWIN__)
-    #if defined(STATIC_LINKED)
-      #define CASADI_SYMBOL_EXPORT
-    #else
-      #define CASADI_SYMBOL_EXPORT __declspec(dllexport)
-    #endif
-  #elif defined(__GNUC__) && defined(GCC_HASCLASSVISIBILITY)
-    #define CASADI_SYMBOL_EXPORT __attribute__ ((visibility ("default")))
-  #else
-    #define CASADI_SYMBOL_EXPORT
-  #endif
-#endif
-
 casadi_real casadi_sq(casadi_real x) { return x*x;}
 
 /* Configuration this file was compiled with */
-CASADI_SYMBOL_EXPORT void eskf_codegen_casadi_version(int* major, int* minor, int* patch) {
+void eskf_codegen_casadi_version(int* major, int* minor, int* patch) {
   *major = 3;
   *minor = 8;
   *patch = 2;
 }
-CASADI_SYMBOL_EXPORT int eskf_codegen_casadi_int_size(void) { return (int) sizeof(casadi_int); }
-CASADI_SYMBOL_EXPORT int eskf_codegen_casadi_real_size(void) { return (int) sizeof(casadi_real); }
+int eskf_codegen_casadi_int_size(void) { return (int) sizeof(casadi_int); }
+int eskf_codegen_casadi_real_size(void) { return (int) sizeof(casadi_real); }
 
 static const casadi_int casadi_s0[3] = {17, 1, 1};
 static const casadi_int casadi_s1[3] = {6, 1, 1};
@@ -372,34 +357,34 @@ static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int nominal_propagate(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int nominal_propagate(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f0(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int nominal_propagate_checkout(void) {
+int nominal_propagate_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void nominal_propagate_release(int mem) {
+void nominal_propagate_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void nominal_propagate_incref(void) {
+void nominal_propagate_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void nominal_propagate_decref(void) {
+void nominal_propagate_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int nominal_propagate_n_in(void) { return 4;}
+casadi_int nominal_propagate_n_in(void) { return 4;}
 
-CASADI_SYMBOL_EXPORT casadi_int nominal_propagate_n_out(void) { return 1;}
+casadi_int nominal_propagate_n_out(void) { return 1;}
 
-CASADI_SYMBOL_EXPORT casadi_real nominal_propagate_default_in(casadi_int i) {
+casadi_real nominal_propagate_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* nominal_propagate_name_in(casadi_int i) {
+const char* nominal_propagate_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "u";
@@ -409,14 +394,14 @@ CASADI_SYMBOL_EXPORT const char* nominal_propagate_name_in(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* nominal_propagate_name_out(casadi_int i) {
+const char* nominal_propagate_name_out(casadi_int i) {
   switch (i) {
     case 0: return "x_next";
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* nominal_propagate_sparsity_in(casadi_int i) {
+const casadi_int* nominal_propagate_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s1;
@@ -426,14 +411,14 @@ CASADI_SYMBOL_EXPORT const casadi_int* nominal_propagate_sparsity_in(casadi_int 
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* nominal_propagate_sparsity_out(casadi_int i) {
+const casadi_int* nominal_propagate_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT int nominal_propagate_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int nominal_propagate_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 4;
   if (sz_res) *sz_res = 1;
   if (sz_iw) *sz_iw = 0;
@@ -441,7 +426,7 @@ CASADI_SYMBOL_EXPORT int nominal_propagate_work(casadi_int *sz_arg, casadi_int* 
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int nominal_propagate_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int nominal_propagate_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 4*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 1*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
@@ -1880,34 +1865,34 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int error_state_jacobians(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int error_state_jacobians(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f1(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int error_state_jacobians_checkout(void) {
+int error_state_jacobians_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void error_state_jacobians_release(int mem) {
+void error_state_jacobians_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void error_state_jacobians_incref(void) {
+void error_state_jacobians_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void error_state_jacobians_decref(void) {
+void error_state_jacobians_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int error_state_jacobians_n_in(void) { return 3;}
+casadi_int error_state_jacobians_n_in(void) { return 3;}
 
-CASADI_SYMBOL_EXPORT casadi_int error_state_jacobians_n_out(void) { return 2;}
+casadi_int error_state_jacobians_n_out(void) { return 2;}
 
-CASADI_SYMBOL_EXPORT casadi_real error_state_jacobians_default_in(casadi_int i) {
+casadi_real error_state_jacobians_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* error_state_jacobians_name_in(casadi_int i) {
+const char* error_state_jacobians_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "u";
@@ -1916,7 +1901,7 @@ CASADI_SYMBOL_EXPORT const char* error_state_jacobians_name_in(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* error_state_jacobians_name_out(casadi_int i) {
+const char* error_state_jacobians_name_out(casadi_int i) {
   switch (i) {
     case 0: return "F";
     case 1: return "G";
@@ -1924,7 +1909,7 @@ CASADI_SYMBOL_EXPORT const char* error_state_jacobians_name_out(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* error_state_jacobians_sparsity_in(casadi_int i) {
+const casadi_int* error_state_jacobians_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s1;
@@ -1933,7 +1918,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* error_state_jacobians_sparsity_in(casadi_
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* error_state_jacobians_sparsity_out(casadi_int i) {
+const casadi_int* error_state_jacobians_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s4;
     case 1: return casadi_s5;
@@ -1941,7 +1926,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* error_state_jacobians_sparsity_out(casadi
   }
 }
 
-CASADI_SYMBOL_EXPORT int error_state_jacobians_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int error_state_jacobians_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 3;
   if (sz_res) *sz_res = 2;
   if (sz_iw) *sz_iw = 0;
@@ -1949,7 +1934,7 @@ CASADI_SYMBOL_EXPORT int error_state_jacobians_work(casadi_int *sz_arg, casadi_i
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int error_state_jacobians_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int error_state_jacobians_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 3*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 2*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
@@ -2449,34 +2434,34 @@ static int casadi_f2(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int error_state_inject(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int error_state_inject(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f2(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int error_state_inject_checkout(void) {
+int error_state_inject_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void error_state_inject_release(int mem) {
+void error_state_inject_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void error_state_inject_incref(void) {
+void error_state_inject_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void error_state_inject_decref(void) {
+void error_state_inject_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int error_state_inject_n_in(void) { return 2;}
+casadi_int error_state_inject_n_in(void) { return 2;}
 
-CASADI_SYMBOL_EXPORT casadi_int error_state_inject_n_out(void) { return 2;}
+casadi_int error_state_inject_n_out(void) { return 2;}
 
-CASADI_SYMBOL_EXPORT casadi_real error_state_inject_default_in(casadi_int i) {
+casadi_real error_state_inject_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* error_state_inject_name_in(casadi_int i) {
+const char* error_state_inject_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "dx";
@@ -2484,7 +2469,7 @@ CASADI_SYMBOL_EXPORT const char* error_state_inject_name_in(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* error_state_inject_name_out(casadi_int i) {
+const char* error_state_inject_name_out(casadi_int i) {
   switch (i) {
     case 0: return "x_injected";
     case 1: return "G_reset";
@@ -2492,7 +2477,7 @@ CASADI_SYMBOL_EXPORT const char* error_state_inject_name_out(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* error_state_inject_sparsity_in(casadi_int i) {
+const casadi_int* error_state_inject_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s6;
@@ -2500,7 +2485,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* error_state_inject_sparsity_in(casadi_int
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* error_state_inject_sparsity_out(casadi_int i) {
+const casadi_int* error_state_inject_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s4;
@@ -2508,7 +2493,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* error_state_inject_sparsity_out(casadi_in
   }
 }
 
-CASADI_SYMBOL_EXPORT int error_state_inject_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int error_state_inject_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 2;
   if (sz_res) *sz_res = 2;
   if (sz_iw) *sz_iw = 0;
@@ -2516,7 +2501,7 @@ CASADI_SYMBOL_EXPORT int error_state_inject_work(casadi_int *sz_arg, casadi_int*
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int error_state_inject_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int error_state_inject_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 2*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 2*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
