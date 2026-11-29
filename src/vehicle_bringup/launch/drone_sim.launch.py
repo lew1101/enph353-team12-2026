@@ -118,17 +118,10 @@ def flight_nodes(context, bringup_share):
         nodes.append(
             Node(
                 package="vehicle_control",
-                executable="time_trial",
-                name="time_trial",
+                executable="competition",
+                name="flight_controller",
                 output="screen",
-                parameters=[
-                    PathJoinSubstitution([bringup_share, "config", "time_trial.yaml"]),
-                    {
-                        "route_file": ParameterValue(
-                            LaunchConfiguration("trajectory_route"), value_type=str
-                        )
-                    },
-                ],
+                parameters=[PathJoinSubstitution([bringup_share, "config", "controller.yaml"])],
             )
         )
         return nodes
@@ -182,22 +175,15 @@ def generate_launch_description():
             ),
             DeclareLaunchArgument(
                 "flight_mode",
-                default_value="time_trial",
-                choices=["time_trial", "manual"],
-                description="Use the time trial controller or fly the Gazebo evaluation route.",
+                default_value="competition",
+                choices=["competition", "manual"],
+                description="Use the flight controller or fly the Gazebo evaluation route.",
             ),
             DeclareLaunchArgument(
                 "headless",
                 default_value="false",
                 choices=["true", "false"],
                 description="Run Gazebo without GUI windows.",
-            ),
-            DeclareLaunchArgument(
-                "trajectory_route",
-                default_value=PathJoinSubstitution(
-                    [bringup_share, "config", "competition_route.yaml"]
-                ),
-                description="Odometry-frame waypoint file for the time trial.",
             ),
             DeclareLaunchArgument(
                 "manual_route",

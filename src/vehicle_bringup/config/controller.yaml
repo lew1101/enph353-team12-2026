@@ -1,0 +1,37 @@
+flight_controller:
+  ros__parameters:
+    use_sim_time: true
+    control_freq_hz: 50.0
+    max_odom_age_s: 0.2
+    settle_pos_tol_m: 0.12
+    settle_speed_tol_m_s: 0.2
+
+    mass_kg: 1.5
+    gravity_m_s2: 9.8
+    speed_max_m_s: 1.0
+    accel_max_m_s2: 1.0
+    force_plan_N: 17.7
+    att_ref_natural_freq_rad_s: 12.0
+    yaw_min_speed_m_s: 0.05
+
+    position_kp: [3.0, 3.0, 3.0]
+    position_ki: [0.0, 0.0, 0.0]
+    position_kd: [2.8, 2.8, 2.8]
+    acceleration_limit_m_s2: 2.0
+    attitude_kp: [0.06, 0.06, 0.06]
+    attitude_ki: [0.0, 0.0, 0.0]
+    attitude_kd: [0.02, 0.02, 0.02]
+    torque_limit_nm: 0.12
+
+    waypoint_order: [gate_1, gate_2, inspection_point]
+    waypoints:
+      gate_1:
+        position_m: [3.0, 0.0, 1.5]
+        mode: fly_through
+        acceptance_radius_m: 0.25
+      gate_2:
+        position_m: [3.0, 2.0, 1.5]
+        mode: fly_through
+      inspection_point:
+        position_m: [5.0, 2.0, 1.2]
+        mode: stop_and_hold
