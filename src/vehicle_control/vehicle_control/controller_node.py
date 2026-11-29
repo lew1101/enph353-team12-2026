@@ -81,6 +81,36 @@ class FlightControllerNode(Node):
         super().__init__("flight_controller")
 
         # LOAD CONFIG
+        self._config = self._load_config()
+        self._waypoints = self._load_waypoints(self._config.default_acceptance_radius_m)
+
+        self._odom_sample: OdometrySample | None = None
+        self._controller: FlightController | None = None
+
+        self._state = FlightState.WAITING_TO_START
+        self._last_control_s: float | None = None
+        self._settled_since_s: float | None = None
+
+        # PUBLISHERS
+        self._wrench_pub = self.create_publisher(Wrench, "vehicle/wrench_cmd", self.WRENCH_QOS)
+        self._state_pub = self.create_publisher(String, "~/state", self.STATE_QOS)
+        self._waypoint_pub = self.create_publisher(String, "~/waypoint", self.STATE_QOS)
+
+        self._state_pub.publish(String(data=self._state.value))
+        self._waypoint_pub.publish(String(data=""))
+
+        # SUBSCRIPTIONS
+        self.create_subscription(
+            Odometry, "odometry/filtered", self.on_odometry, qos_profile_sensor_data
+        )
+
+        # ADVANCE ROUTE SERVICE
+        self.create_service(Trigger, "~/advance_route", self.on_advance_route)
+
+        # START CONTROL LOOP
+        self.create_timer(1.0 / self._config.control_freq_hz, self.update)
+
+    def _load_config(self):
         mass_kg = self._declare_param_double("mass_kg")
         gravity_m_s2 = self._declare_param_double("gravity_m_s2")
         torque_limit_nm = self._declare_param_double("torque_limit_nm")
@@ -88,7 +118,7 @@ class FlightControllerNode(Node):
             "default_acceptance_radius_m", default=0.0
         )
 
-        self._config = FlightControllerNodeConfig(
+        return FlightControllerNodeConfig(
             controller_config=FlightControllerConfig(
                 mass_kg=mass_kg,
                 gravity_m_s2=gravity_m_s2,
@@ -123,34 +153,6 @@ class FlightControllerNode(Node):
             settle_speed_tol_m_s=self._declare_param_double("settle_speed_tol_m_s"),
             default_acceptance_radius_m=default_acceptance_radius_m,
         )
-
-        self._waypoints = self._load_waypoints(self._config.default_acceptance_radius_m)
-
-        self._odom_sample: OdometrySample | None = None
-        self._controller: FlightController | None = None
-
-        self._state = FlightState.WAITING_TO_START
-        self._last_control_s: float | None = None
-        self._settled_since_s: float | None = None
-
-        # PUBLISHERS
-        self._wrench_pub = self.create_publisher(Wrench, "vehicle/wrench_cmd", self.WRENCH_QOS)
-        self._state_pub = self.create_publisher(String, "~/state", self.STATE_QOS)
-        self._waypoint_pub = self.create_publisher(String, "~/waypoint", self.STATE_QOS)
-
-        self._state_pub.publish(String(data=self._state.value))
-        self._waypoint_pub.publish(String(data=""))
-
-        # SUBSCRIPTIONS
-        self.create_subscription(
-            Odometry, "odometry/filtered", self.on_odometry, qos_profile_sensor_data
-        )
-
-        # ADVANCE ROUTE SERVICE
-        self.create_service(Trigger, "~/advance_route", self.on_advance_route)
-
-        # START CONTROL LOOP
-        self.create_timer(1.0 / self._config.control_freq_hz, self.update)
 
     def _declare_param_str(self, name: str) -> str:
         value: str | None = self.declare_parameter(name, Parameter.Type.STRING).value
