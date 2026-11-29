@@ -18,26 +18,24 @@ class OpticalFlowNode(Node):
     def __init__(self):
         super().__init__("optical_flow_node")
 
-        def required(name, kind, minimum=0, maximum=np.inf):
+        def required(name, kind, minimum: float = 0.0, maximum: float = np.inf):
             self.declare_parameter(name, kind)
+
             value = self.get_parameter(name).value
-            if not np.isfinite(value) or not minimum <= value <= maximum:
+
+            if value is None or not np.isfinite(value) or not minimum <= value <= maximum:
                 raise ValueError(f"{name} must be finite and in [{minimum}, {maximum}].")
             return value
 
         self.max_corners = required("max_corners", Parameter.Type.INTEGER, 1)
-        self.corner_quality_level = required(
-            "corner_quality_level", Parameter.Type.DOUBLE, np.finfo(float).tiny, 1
-        )
+        self.corner_quality_level = required("corner_quality_level", Parameter.Type.DOUBLE, 0.0, 1)
         self.min_corner_distance_px = required("min_corner_distance_px", Parameter.Type.DOUBLE)
         self.roi_min_fraction = required("roi_min_fraction", Parameter.Type.DOUBLE, 0, 1)
         self.roi_max_fraction = required("roi_max_fraction", Parameter.Type.DOUBLE, 0, 1)
         self.lk_window_size_px = required("lk_window_size_px", Parameter.Type.INTEGER, 3)
         self.lk_max_pyramid_level = required("lk_max_pyramid_level", Parameter.Type.INTEGER)
         self.min_inliers = required("min_inliers", Parameter.Type.INTEGER, 4)
-        self.ransac_threshold_px = required(
-            "ransac_threshold_px", Parameter.Type.DOUBLE, np.finfo(float).tiny
-        )
+        self.ransac_threshold_px = required("ransac_threshold_px", Parameter.Type.DOUBLE, 0.0)
         self.flow_std_floor = required("flow_std_floor", Parameter.Type.DOUBLE)
         self.min_spread = required("min_spread", Parameter.Type.DOUBLE)
         self.ransac_max_iterations = required("ransac_max_iterations", Parameter.Type.INTEGER, 1)
@@ -161,9 +159,8 @@ class OpticalFlowNode(Node):
         threshold = self.ransac_threshold_px / np.sqrt(fx * fy)
 
         # model = [M | t]
-        # RANSAC fits p' = R*p + t
-        # where R is rotation, and t is translation
-        model, mask = cv2.estimateAffine2D(
+        # RANSAC fits rotation, uniform scale, and translation.
+        model, mask = cv2.estimateAffinePartial2D(
             n_p0,
             n_p1,
             method=cv2.RANSAC,
@@ -203,9 +200,7 @@ class OpticalFlowNode(Node):
 
         # assume independent track errors, with equal covariance
 
-        # divide by n-3 because affine fit estimates 3 coeffs per flow component
-        # e.g: fx = bx + axx*x + axy*y
-        # per track residual, assume
+        # Retain a conservative residual variance with n-3 degrees of freedom.
         track_cov = residual_flow.T @ residual_flow / (n - 3)
 
         # transfer to homogenous coords

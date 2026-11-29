@@ -2,6 +2,7 @@
 
 #include <Eigen/Core>
 #include <limits>
+#include <optional>
 
 #include "vehicle_localization/state_indices.h"
 
@@ -26,6 +27,11 @@ class ESKF {
     template <int N> using Innovation = Eigen::Matrix<Scalar, N, 1>;
     template <int N> using MeasurementJacobian = Eigen::Matrix<Scalar, N, ERROR_STATE_DIM>;
     template <int N> using MeasurementCovariance = Eigen::Matrix<Scalar, N, N>;
+
+    template <int N> struct UpdateDiagnostics {
+        std::optional<Innovation<N>> residual;
+        std::optional<Eigen::Matrix<Scalar, ERROR_STATE_DIM, N>> kalman_gain;
+    };
 
     using Rotation3 = Eigen::Matrix<Scalar, 3, 3>;
     using Vector3 = Eigen::Matrix<Scalar, 3, 1>;
@@ -54,11 +60,16 @@ class ESKF {
     // caller contracts. An infinite NIS threshold disables innovation gating.
     bool updateLidar(Scalar measured_range, Scalar variance,
                      const Vector3& r_body_lidar = Vector3::Zero(),
-                     Scalar nis_threshold = std::numeric_limits<Scalar>::infinity());
+                     Scalar nis_threshold = std::numeric_limits<Scalar>::infinity(),
+                     UpdateDiagnostics<1>* diagnostics = nullptr);
+    bool updateBarometer(Scalar height_odom_m, Scalar variance_m2,
+                         Scalar nis_threshold = std::numeric_limits<Scalar>::infinity(),
+                         UpdateDiagnostics<1>* diagnostics = nullptr);
     // measured is normalized image-center flow (1/s); R_BC maps camera to body.
     bool updateOpticalFlow(const Measurement<2>& measured, const Imu& imu, const Rotation3& R_BC,
                            const Vector3& r_BC, const MeasurementCovariance<2>& R,
-                           Scalar nis_threshold = std::numeric_limits<Scalar>::infinity());
+                           Scalar nis_threshold = std::numeric_limits<Scalar>::infinity(),
+                           UpdateDiagnostics<2>* diagnostics = nullptr);
 
     inline void setProcessNoise(const ProcessNoiseCovariance& process_noise) { Q_ = process_noise; }
     inline const State& state() const { return x_; }
@@ -67,7 +78,8 @@ class ESKF {
   private:
     template <int N>
     bool correct(const Innovation<N>& innovation, const MeasurementJacobian<N>& H,
-                 const MeasurementCovariance<N>& R, Scalar nis_threshold);
+                 const MeasurementCovariance<N>& R, Scalar nis_threshold,
+                 UpdateDiagnostics<N>* diagnostics, bool allow_noise_inflation = false);
 
     State x_;
     ErrorStateCovariance P_;

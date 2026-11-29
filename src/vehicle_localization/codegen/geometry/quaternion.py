@@ -28,7 +28,7 @@ def quatmul(q1: ca.SX, q2: ca.SX) -> ca.SX:
     )
 
 
-def quat2rot(q: ca.SX) -> ca.SX:
+def quat2rotmat(q: ca.SX) -> ca.SX:
     assert q.shape == (4, 1)
 
     w, x, y, z = ca.vertsplit(q)

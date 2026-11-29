@@ -4,6 +4,17 @@
        Use only one instance of this system in the simulation. -->
   <gazebo>
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-air-pressure-system" name="gz::sim::systems::AirPressure"/>
+  </gazebo>
+
+  <gazebo reference="base_link">
+    <sensor name="barometer" type="air_pressure">
+      <always_on>true</always_on><update_rate>25</update_rate>
+      <topic>/barometer/pressure</topic>
+      <air_pressure>
+        <pressure><noise type="gaussian"><mean>0</mean><stddev>0.3</stddev></noise></pressure>
+      </air_pressure>
+    </sensor>
   </gazebo>
 
   <!-- Model-level actuator: latest body-frame command is held until replaced.
@@ -24,7 +35,6 @@
       <sensor name="${name}" type="camera">
         <always_on>true</always_on><update_rate>${fps}</update_rate>
         <visualize>false</visualize><topic>${topic}</topic>
-        <gz_frame_id>${optical_frame}</gz_frame_id>
         <camera>
           <horizontal_fov>${fov*pi/180}</horizontal_fov>
           <image><width>${width}</width><height>${height}</height><format>R8G8B8</format></image>
@@ -51,7 +61,7 @@
   <gazebo reference="imu_link">
     <sensor name="drone_imu" type="imu">
       <always_on>true</always_on><update_rate>200</update_rate>
-      <topic>/imu/data</topic><gz_frame_id>imu_link</gz_frame_id>
+      <topic>/imu/data</topic>
       <imu>
         <!-- White noise: rad/s and m/s^2 respectively; no estimator or driver. -->
         <angular_velocity>
@@ -71,7 +81,7 @@
   <gazebo reference="altitude_lidar_link">
     <sensor name="altitude_lidar" type="gpu_lidar">
       <always_on>true</always_on><update_rate>30</update_rate><visualize>false</visualize>
-      <topic>/lidar/altitude</topic><gz_frame_id>altitude_lidar_link</gz_frame_id>
+      <topic>/lidar/altitude</topic>
       <lidar>
         <scan>
           <horizontal><samples>1</samples><resolution>1</resolution>
@@ -79,7 +89,7 @@
           <vertical><samples>1</samples><resolution>1</resolution>
             <min_angle>0</min_angle><max_angle>0</max_angle></vertical>
         </scan>
-        <range><min>0.05</min><max>30</max><resolution>0.01</resolution></range>
+        <range><min>0.01</min><max>30</max><resolution>0.01</resolution></range>
       </lidar>
     </sensor>
   </gazebo>

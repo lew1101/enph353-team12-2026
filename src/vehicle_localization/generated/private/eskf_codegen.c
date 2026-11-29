@@ -18,7 +18,7 @@ extern "C" {
   #define CASADI_PREFIX(ID) eskf_codegen_ ## ID
 #endif
 
-#include <math.h>
+#include <tgmath.h>
 
 #ifndef casadi_real
 #define casadi_real float
@@ -41,31 +41,16 @@ extern "C" {
 #define casadi_s6 CASADI_PREFIX(s6)
 #define casadi_sq CASADI_PREFIX(sq)
 
-/* Symbol visibility in DLLs */
-#ifndef CASADI_SYMBOL_EXPORT
-  #if defined(_WIN32) || defined(__WIN32__) || defined(__CYGWIN__)
-    #if defined(STATIC_LINKED)
-      #define CASADI_SYMBOL_EXPORT
-    #else
-      #define CASADI_SYMBOL_EXPORT __declspec(dllexport)
-    #endif
-  #elif defined(__GNUC__) && defined(GCC_HASCLASSVISIBILITY)
-    #define CASADI_SYMBOL_EXPORT __attribute__ ((visibility ("default")))
-  #else
-    #define CASADI_SYMBOL_EXPORT
-  #endif
-#endif
-
 casadi_real casadi_sq(casadi_real x) { return x*x;}
 
 /* Configuration this file was compiled with */
-CASADI_SYMBOL_EXPORT void eskf_codegen_casadi_version(int* major, int* minor, int* patch) {
+void eskf_codegen_casadi_version(int* major, int* minor, int* patch) {
   *major = 3;
   *minor = 8;
   *patch = 2;
 }
-CASADI_SYMBOL_EXPORT int eskf_codegen_casadi_int_size(void) { return (int) sizeof(casadi_int); }
-CASADI_SYMBOL_EXPORT int eskf_codegen_casadi_real_size(void) { return (int) sizeof(casadi_real); }
+int eskf_codegen_casadi_int_size(void) { return (int) sizeof(casadi_int); }
+int eskf_codegen_casadi_real_size(void) { return (int) sizeof(casadi_real); }
 
 static const casadi_int casadi_s0[3] = {17, 1, 1};
 static const casadi_int casadi_s1[3] = {6, 1, 1};
@@ -372,34 +357,34 @@ static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int nominal_propagate(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int nominal_propagate(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f0(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int nominal_propagate_checkout(void) {
+int nominal_propagate_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void nominal_propagate_release(int mem) {
+void nominal_propagate_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void nominal_propagate_incref(void) {
+void nominal_propagate_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void nominal_propagate_decref(void) {
+void nominal_propagate_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int nominal_propagate_n_in(void) { return 4;}
+casadi_int nominal_propagate_n_in(void) { return 4;}
 
-CASADI_SYMBOL_EXPORT casadi_int nominal_propagate_n_out(void) { return 1;}
+casadi_int nominal_propagate_n_out(void) { return 1;}
 
-CASADI_SYMBOL_EXPORT casadi_real nominal_propagate_default_in(casadi_int i) {
+casadi_real nominal_propagate_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* nominal_propagate_name_in(casadi_int i) {
+const char* nominal_propagate_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "u";
@@ -409,14 +394,14 @@ CASADI_SYMBOL_EXPORT const char* nominal_propagate_name_in(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* nominal_propagate_name_out(casadi_int i) {
+const char* nominal_propagate_name_out(casadi_int i) {
   switch (i) {
     case 0: return "x_next";
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* nominal_propagate_sparsity_in(casadi_int i) {
+const casadi_int* nominal_propagate_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s1;
@@ -426,14 +411,14 @@ CASADI_SYMBOL_EXPORT const casadi_int* nominal_propagate_sparsity_in(casadi_int 
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* nominal_propagate_sparsity_out(casadi_int i) {
+const casadi_int* nominal_propagate_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT int nominal_propagate_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int nominal_propagate_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 4;
   if (sz_res) *sz_res = 1;
   if (sz_iw) *sz_iw = 0;
@@ -441,7 +426,7 @@ CASADI_SYMBOL_EXPORT int nominal_propagate_work(casadi_int *sz_arg, casadi_int* 
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int nominal_propagate_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int nominal_propagate_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 4*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 1*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
@@ -806,26 +791,26 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a16=(a16+a27);
   a16=(a22?a16:0);
   a27=(!a22);
-  a19=(a22?a14:0);
-  a33=(!a22);
-  a33=(a33?a28:0);
-  a19=(a19+a33);
-  a19=sqrt(a19);
-  a33=(a19/a07);
-  a33=sin(a33);
-  a33=(a33/a19);
-  a27=(a27?a33:0);
+  a14=(a22?a14:0);
+  a19=(!a22);
+  a19=(a19?a28:0);
+  a14=(a14+a19);
+  a14=sqrt(a14);
+  a19=(a14/a07);
+  a19=sin(a19);
+  a19=(a19/a14);
+  a27=(a27?a19:0);
   a16=(a16+a27);
   a27=(a16*a10);
-  a33=casadi_sq(a27);
-  a18=(a16*a12);
-  a17=casadi_sq(a18);
-  a33=(a33+a17);
-  a33=(2.*a33);
-  a33=(a00-a33);
-  if (res[0]!=0) res[0][102]=a33;
+  a19=casadi_sq(a27);
+  a33=(a16*a12);
+  a18=casadi_sq(a33);
+  a19=(a19+a18);
+  a19=(2.*a19);
+  a19=(a00-a19);
+  if (res[0]!=0) res[0][102]=a19;
   a16=(a16*a06);
-  a33=(a16*a27);
+  a19=(a16*a27);
   a21=(a28/a21);
   a21=(a00-a21);
   a28=casadi_sq(a28);
@@ -833,19 +818,19 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a21=(a21+a28);
   a21=(a22?a21:0);
   a22=(!a22);
-  a19=(a19/a07);
-  a19=cos(a19);
-  a22=(a22?a19:0);
+  a14=(a14/a07);
+  a14=cos(a14);
+  a22=(a22?a14:0);
   a21=(a21+a22);
-  a22=(a21*a18);
-  a33=(a33-a22);
-  a33=(2.*a33);
-  if (res[0]!=0) res[0][103]=a33;
-  a33=(a16*a18);
+  a22=(a21*a33);
+  a19=(a19-a22);
+  a19=(2.*a19);
+  if (res[0]!=0) res[0][103]=a19;
+  a19=(a16*a33);
   a22=(a21*a27);
-  a33=(a33+a22);
-  a33=(2.*a33);
-  if (res[0]!=0) res[0][104]=a33;
+  a19=(a19+a22);
+  a19=(2.*a19);
+  if (res[0]!=0) res[0][104]=a19;
   if (res[0]!=0) res[0][105]=a01;
   if (res[0]!=0) res[0][106]=a01;
   if (res[0]!=0) res[0][107]=a01;
@@ -853,55 +838,55 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[0]!=0) res[0][109]=a01;
   if (res[0]!=0) res[0][110]=a01;
   if (res[0]!=0) res[0][111]=a01;
-  a33=(a31*a29);
+  a19=(a31*a29);
   a22=(a34*a26);
-  a33=(a33-a22);
-  a33=(2.*a33);
-  a22=(a25*a33);
-  a19=casadi_sq(a26);
-  a28=casadi_sq(a29);
-  a19=(a19+a28);
+  a19=(a19-a22);
   a19=(2.*a19);
-  a19=(a00-a19);
-  a28=(a30*a19);
+  a22=(a25*a19);
+  a14=casadi_sq(a26);
+  a28=casadi_sq(a29);
+  a14=(a14+a28);
+  a14=(2.*a14);
+  a14=(a00-a14);
+  a28=(a30*a14);
   a22=(a22-a28);
   a28=(a09*a22);
   a23=(a26*a31);
-  a17=(a34*a29);
-  a23=(a23+a17);
+  a18=(a34*a29);
+  a23=(a23+a18);
   a23=(2.*a23);
-  a17=(a30*a23);
-  a33=(a15*a33);
-  a17=(a17-a33);
-  a33=(a24*a17);
-  a28=(a28+a33);
+  a18=(a30*a23);
   a19=(a15*a19);
+  a18=(a18-a19);
+  a19=(a24*a18);
+  a28=(a28+a19);
+  a14=(a15*a14);
   a23=(a25*a23);
-  a19=(a19-a23);
-  a23=(a11*a19);
+  a14=(a14-a23);
+  a23=(a11*a14);
   a28=(a28+a23);
   a23=(a04*a28);
   a23=(a03*a23);
   a23=(-a23);
   if (res[0]!=0) res[0][112]=a23;
   a23=(a08*a22);
-  a33=(a37*a17);
-  a23=(a23+a33);
-  a33=(a39*a19);
-  a23=(a23+a33);
-  a33=(a04*a23);
-  a33=(a03*a33);
-  a33=(-a33);
-  if (res[0]!=0) res[0][113]=a33;
-  a22=(a41*a22);
-  a17=(a05*a17);
-  a22=(a22+a17);
-  a19=(a35*a19);
-  a22=(a22+a19);
-  a19=(a04*a22);
+  a19=(a37*a18);
+  a23=(a23+a19);
+  a19=(a39*a14);
+  a23=(a23+a19);
+  a19=(a04*a23);
   a19=(a03*a19);
   a19=(-a19);
-  if (res[0]!=0) res[0][114]=a19;
+  if (res[0]!=0) res[0][113]=a19;
+  a22=(a41*a22);
+  a18=(a05*a18);
+  a22=(a22+a18);
+  a14=(a35*a14);
+  a22=(a22+a14);
+  a14=(a04*a22);
+  a14=(a03*a14);
+  a14=(-a14);
+  if (res[0]!=0) res[0][114]=a14;
   a28=(a02*a28);
   a28=(-a28);
   if (res[0]!=0) res[0][115]=a28;
@@ -912,17 +897,17 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a22=(-a22);
   if (res[0]!=0) res[0][117]=a22;
   a22=(a16*a27);
-  a23=(a21*a18);
+  a23=(a21*a33);
   a22=(a22+a23);
   a22=(2.*a22);
   if (res[0]!=0) res[0][118]=a22;
   a22=casadi_sq(a16);
-  a23=casadi_sq(a18);
+  a23=casadi_sq(a33);
   a22=(a22+a23);
   a22=(2.*a22);
   a22=(a00-a22);
   if (res[0]!=0) res[0][119]=a22;
-  a22=(a27*a18);
+  a22=(a27*a33);
   a23=(a21*a16);
   a22=(a22-a23);
   a22=(2.*a22);
@@ -941,12 +926,12 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a22=(a00-a22);
   a23=(a25*a22);
   a28=(a31*a29);
-  a19=(a34*a26);
-  a28=(a28+a19);
+  a14=(a34*a26);
+  a28=(a28+a14);
   a28=(2.*a28);
-  a19=(a30*a28);
-  a23=(a23-a19);
-  a19=(a09*a23);
+  a14=(a30*a28);
+  a23=(a23-a14);
+  a14=(a09*a23);
   a26=(a26*a29);
   a34=(a34*a31);
   a26=(a26-a34);
@@ -955,13 +940,13 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a22=(a15*a22);
   a34=(a34-a22);
   a22=(a24*a34);
-  a19=(a19+a22);
+  a14=(a14+a22);
   a28=(a15*a28);
   a26=(a25*a26);
   a28=(a28-a26);
   a26=(a11*a28);
-  a19=(a19+a26);
-  a26=(a04*a19);
+  a14=(a14+a26);
+  a26=(a04*a14);
   a26=(a03*a26);
   a26=(-a26);
   if (res[0]!=0) res[0][128]=a26;
@@ -983,25 +968,25 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a28=(a03*a28);
   a28=(-a28);
   if (res[0]!=0) res[0][130]=a28;
-  a19=(a02*a19);
-  a19=(-a19);
-  if (res[0]!=0) res[0][131]=a19;
+  a14=(a02*a14);
+  a14=(-a14);
+  if (res[0]!=0) res[0][131]=a14;
   a26=(a02*a26);
   a26=(-a26);
   if (res[0]!=0) res[0][132]=a26;
   a23=(a02*a23);
   a23=(-a23);
   if (res[0]!=0) res[0][133]=a23;
-  a23=(a16*a18);
+  a23=(a16*a33);
   a26=(a21*a27);
   a23=(a23-a26);
   a23=(2.*a23);
   if (res[0]!=0) res[0][134]=a23;
-  a18=(a27*a18);
+  a33=(a27*a33);
   a21=(a21*a16);
-  a18=(a18+a21);
-  a18=(2.*a18);
-  if (res[0]!=0) res[0][135]=a18;
+  a33=(a33+a21);
+  a33=(2.*a33);
+  if (res[0]!=0) res[0][135]=a33;
   a16=casadi_sq(a16);
   a27=casadi_sq(a27);
   a16=(a16+a27);
@@ -1017,170 +1002,193 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[0]!=0) res[0][143]=a01;
   a16=(a06/a07);
   a27=casadi_sq(a16);
-  a18=(a10/a07);
-  a21=casadi_sq(a18);
+  a33=(a10/a07);
+  a21=casadi_sq(a33);
   a27=(a27+a21);
-  a07=(a12/a07);
-  a21=casadi_sq(a07);
-  a27=(a27+a21);
-  a21=(a27<a14);
-  a23=1.6666666666666666e-01;
-  a26=120.;
-  a19=(a27/a26);
-  a19=(a23-a19);
-  a28=casadi_sq(a27);
-  a34=5040.;
-  a28=(a28/a34);
-  a19=(a19+a28);
-  a19=(a21?a19:0);
-  a28=(!a21);
-  a22=(a21?a14:0);
-  a31=(!a21);
-  a31=(a31?a27:0);
-  a22=(a22+a31);
-  a31=sqrt(a22);
-  a29=sin(a31);
-  a29=(a31-a29);
-  a17=(a22*a31);
-  a29=(a29/a17);
-  a28=(a28?a29:0);
-  a19=(a19+a28);
-  a28=(a16*a18);
-  a28=(a19*a28);
-  a29=24.;
-  a17=(a27/a29);
-  a17=(a04-a17);
+  a21=(a12/a07);
+  a23=casadi_sq(a21);
+  a27=(a27+a23);
+  a23=6.2500000000000000e-02;
+  a26=(a27<a23);
+  a14=1.6666666666666666e-01;
+  a28=120.;
+  a34=(a27/a28);
+  a34=(a14-a34);
+  a22=casadi_sq(a27);
+  a31=5040.;
+  a22=(a22/a31);
+  a34=(a34+a22);
+  a22=casadi_sq(a27);
+  a22=(a27*a22);
+  a29=362880.;
+  a22=(a22/a29);
+  a34=(a34-a22);
+  a34=(a26?a34:0);
+  a22=(!a26);
+  a18=(a26?a23:0);
+  a19=(!a26);
+  a19=(a19?a27:0);
+  a18=(a18+a19);
+  a19=sqrt(a18);
+  a17=sin(a19);
+  a17=(a19-a17);
+  a18=(a18*a19);
+  a17=(a17/a18);
+  a22=(a22?a17:0);
+  a34=(a34+a22);
+  a22=(a16*a33);
+  a22=(a34*a22);
+  a17=24.;
+  a18=(a27/a17);
+  a18=(a04-a18);
+  a42=casadi_sq(a27);
+  a43=720.;
+  a42=(a42/a43);
+  a18=(a18+a42);
+  a42=casadi_sq(a27);
+  a27=(a27*a42);
+  a42=40320.;
+  a27=(a27/a42);
+  a18=(a18-a27);
+  a18=(a26?a18:0);
+  a26=(!a26);
+  a19=(a19/a07);
+  a27=sin(a19);
+  a27=(a27/a19);
   a27=casadi_sq(a27);
-  a33=720.;
-  a27=(a27/a33);
-  a17=(a17+a27);
-  a17=(a21?a17:0);
-  a21=(!a21);
-  a31=cos(a31);
-  a31=(a00-a31);
-  a31=(a31/a22);
-  a21=(a21?a31:0);
-  a17=(a17+a21);
-  a21=(a17*a07);
-  a28=(a28-a21);
-  a21=(a02*a28);
-  a21=(a04*a21);
-  a31=(a30*a21);
-  a22=(a17*a18);
-  a27=(a16*a07);
-  a27=(a19*a27);
-  a22=(a22+a27);
-  a27=(a02*a22);
   a27=(a04*a27);
-  a42=(a25*a27);
-  a31=(a31-a42);
-  a42=(a09*a31);
-  a27=(a15*a27);
-  a43=casadi_sq(a07);
-  a44=casadi_sq(a18);
-  a43=(a43+a44);
-  a43=(a19*a43);
-  a43=(a00-a43);
-  a44=(a02*a43);
+  a26=(a26?a27:0);
+  a18=(a18+a26);
+  a26=(a18*a21);
+  a22=(a22-a26);
+  a26=(a02*a22);
+  a26=(a04*a26);
+  a27=(a30*a26);
+  a19=(a18*a33);
+  a44=(a16*a21);
+  a44=(a34*a44);
+  a19=(a19+a44);
+  a44=(a02*a19);
   a44=(a04*a44);
-  a45=(a30*a44);
+  a45=(a25*a44);
   a27=(a27-a45);
-  a45=(a24*a27);
-  a42=(a42+a45);
-  a44=(a25*a44);
-  a21=(a15*a21);
-  a44=(a44-a21);
-  a21=(a11*a44);
-  a42=(a42+a21);
-  a21=(a04*a42);
-  a21=(a03*a21);
-  a21=(-a21);
-  if (res[0]!=0) res[0][144]=a21;
-  a21=(a08*a31);
-  a45=(a37*a27);
-  a21=(a21+a45);
-  a45=(a39*a44);
-  a21=(a21+a45);
-  a45=(a04*a21);
-  a45=(a03*a45);
+  a45=(a09*a27);
+  a44=(a15*a44);
+  a46=casadi_sq(a21);
+  a47=casadi_sq(a33);
+  a46=(a46+a47);
+  a46=(a34*a46);
+  a46=(a00-a46);
+  a47=(a02*a46);
+  a47=(a04*a47);
+  a48=(a30*a47);
+  a44=(a44-a48);
+  a48=(a24*a44);
+  a45=(a45+a48);
+  a47=(a25*a47);
+  a26=(a15*a26);
+  a47=(a47-a26);
+  a26=(a11*a47);
+  a45=(a45+a26);
+  a26=(a04*a45);
+  a26=(a03*a26);
+  a26=(-a26);
+  if (res[0]!=0) res[0][144]=a26;
+  a26=(a08*a27);
+  a48=(a37*a44);
+  a26=(a26+a48);
+  a48=(a39*a47);
+  a26=(a26+a48);
+  a48=(a04*a26);
+  a48=(a03*a48);
+  a48=(-a48);
+  if (res[0]!=0) res[0][145]=a48;
+  a27=(a41*a27);
+  a44=(a05*a44);
+  a27=(a27+a44);
+  a47=(a35*a47);
+  a27=(a27+a47);
+  a47=(a04*a27);
+  a47=(a03*a47);
+  a47=(-a47);
+  if (res[0]!=0) res[0][146]=a47;
+  a45=(a02*a45);
   a45=(-a45);
-  if (res[0]!=0) res[0][145]=a45;
-  a31=(a41*a31);
-  a27=(a05*a27);
-  a31=(a31+a27);
-  a44=(a35*a44);
-  a31=(a31+a44);
-  a44=(a04*a31);
-  a44=(a03*a44);
-  a44=(-a44);
-  if (res[0]!=0) res[0][146]=a44;
-  a42=(a02*a42);
-  a42=(-a42);
-  if (res[0]!=0) res[0][147]=a42;
-  a21=(a02*a21);
-  a21=(-a21);
-  if (res[0]!=0) res[0][148]=a21;
-  a31=(a02*a31);
-  a31=(-a31);
-  if (res[0]!=0) res[0][149]=a31;
-  a31=casadi_sq(a06);
-  a21=casadi_sq(a10);
-  a31=(a31+a21);
-  a21=casadi_sq(a12);
-  a31=(a31+a21);
-  a21=(a31<a14);
-  a26=(a31/a26);
-  a23=(a23-a26);
-  a26=casadi_sq(a31);
-  a26=(a26/a34);
-  a23=(a23+a26);
-  a23=(a21?a23:0);
-  a26=(!a21);
-  a14=(a21?a14:0);
-  a34=(!a21);
-  a34=(a34?a31:0);
-  a14=(a14+a34);
-  a34=sqrt(a14);
-  a42=sin(a34);
-  a42=(a34-a42);
-  a44=(a14*a34);
-  a42=(a42/a44);
-  a26=(a26?a42:0);
-  a23=(a23+a26);
+  if (res[0]!=0) res[0][147]=a45;
+  a26=(a02*a26);
+  a26=(-a26);
+  if (res[0]!=0) res[0][148]=a26;
+  a27=(a02*a27);
+  a27=(-a27);
+  if (res[0]!=0) res[0][149]=a27;
+  a27=casadi_sq(a06);
+  a26=casadi_sq(a10);
+  a27=(a27+a26);
   a26=casadi_sq(a12);
-  a42=casadi_sq(a10);
-  a26=(a26+a42);
-  a26=(a23*a26);
-  a26=(a00-a26);
-  a42=(a02*a26);
-  a42=(-a42);
-  if (res[0]!=0) res[0][150]=a42;
-  a42=(a06*a10);
-  a42=(a23*a42);
-  a29=(a31/a29);
-  a29=(a04-a29);
-  a31=casadi_sq(a31);
-  a31=(a31/a33);
-  a29=(a29+a31);
-  a29=(a21?a29:0);
-  a21=(!a21);
-  a34=cos(a34);
-  a34=(a00-a34);
-  a34=(a34/a14);
-  a21=(a21?a34:0);
-  a29=(a29+a21);
-  a21=(a29*a12);
-  a42=(a42-a21);
-  a21=(a02*a42);
-  a21=(-a21);
-  if (res[0]!=0) res[0][151]=a21;
-  a21=(a29*a10);
-  a34=(a06*a12);
-  a34=(a23*a34);
-  a21=(a21+a34);
-  a34=(a02*a21);
-  a34=(-a34);
-  if (res[0]!=0) res[0][152]=a34;
+  a27=(a27+a26);
+  a26=(a27<a23);
+  a28=(a27/a28);
+  a14=(a14-a28);
+  a28=casadi_sq(a27);
+  a28=(a28/a31);
+  a14=(a14+a28);
+  a28=casadi_sq(a27);
+  a28=(a27*a28);
+  a28=(a28/a29);
+  a14=(a14-a28);
+  a14=(a26?a14:0);
+  a28=(!a26);
+  a23=(a26?a23:0);
+  a29=(!a26);
+  a29=(a29?a27:0);
+  a23=(a23+a29);
+  a29=sqrt(a23);
+  a31=sin(a29);
+  a31=(a29-a31);
+  a23=(a23*a29);
+  a31=(a31/a23);
+  a28=(a28?a31:0);
+  a14=(a14+a28);
+  a28=casadi_sq(a12);
+  a31=casadi_sq(a10);
+  a28=(a28+a31);
+  a28=(a14*a28);
+  a28=(a00-a28);
+  a31=(a02*a28);
+  a31=(-a31);
+  if (res[0]!=0) res[0][150]=a31;
+  a31=(a06*a10);
+  a31=(a14*a31);
+  a17=(a27/a17);
+  a17=(a04-a17);
+  a23=casadi_sq(a27);
+  a23=(a23/a43);
+  a17=(a17+a23);
+  a23=casadi_sq(a27);
+  a27=(a27*a23);
+  a27=(a27/a42);
+  a17=(a17-a27);
+  a17=(a26?a17:0);
+  a26=(!a26);
+  a29=(a29/a07);
+  a07=sin(a29);
+  a07=(a07/a29);
+  a07=casadi_sq(a07);
+  a07=(a04*a07);
+  a26=(a26?a07:0);
+  a17=(a17+a26);
+  a26=(a17*a12);
+  a31=(a31-a26);
+  a26=(a02*a31);
+  a26=(-a26);
+  if (res[0]!=0) res[0][151]=a26;
+  a26=(a17*a10);
+  a07=(a06*a12);
+  a07=(a14*a07);
+  a26=(a26+a07);
+  a07=(a02*a26);
+  a07=(-a07);
+  if (res[0]!=0) res[0][152]=a07;
   if (res[0]!=0) res[0][153]=a00;
   if (res[0]!=0) res[0][154]=a01;
   if (res[0]!=0) res[0][155]=a01;
@@ -1188,92 +1196,92 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[0]!=0) res[0][157]=a01;
   if (res[0]!=0) res[0][158]=a01;
   if (res[0]!=0) res[0][159]=a01;
-  a34=casadi_sq(a07);
-  a14=casadi_sq(a16);
-  a34=(a34+a14);
-  a34=(a19*a34);
-  a34=(a00-a34);
-  a14=(a02*a34);
-  a14=(a04*a14);
-  a31=(a30*a14);
-  a33=(a18*a07);
-  a33=(a19*a33);
-  a44=(a17*a16);
-  a33=(a33-a44);
-  a44=(a02*a33);
-  a44=(a04*a44);
-  a27=(a25*a44);
-  a31=(a31-a27);
-  a27=(a09*a31);
-  a44=(a15*a44);
-  a45=(a17*a07);
-  a46=(a18*a16);
-  a46=(a19*a46);
-  a45=(a45+a46);
-  a46=(a02*a45);
-  a46=(a04*a46);
-  a47=(a30*a46);
-  a44=(a44-a47);
-  a47=(a24*a44);
+  a07=casadi_sq(a21);
+  a29=casadi_sq(a16);
+  a07=(a07+a29);
+  a07=(a34*a07);
+  a07=(a00-a07);
+  a29=(a02*a07);
+  a29=(a04*a29);
+  a27=(a30*a29);
+  a42=(a33*a21);
+  a42=(a34*a42);
+  a23=(a18*a16);
+  a42=(a42-a23);
+  a23=(a02*a42);
+  a23=(a04*a23);
+  a43=(a25*a23);
+  a27=(a27-a43);
+  a43=(a09*a27);
+  a23=(a15*a23);
+  a45=(a18*a21);
+  a47=(a33*a16);
+  a47=(a34*a47);
+  a45=(a45+a47);
+  a47=(a02*a45);
+  a47=(a04*a47);
+  a44=(a30*a47);
+  a23=(a23-a44);
+  a44=(a24*a23);
+  a43=(a43+a44);
+  a47=(a25*a47);
+  a29=(a15*a29);
+  a47=(a47-a29);
+  a29=(a11*a47);
+  a43=(a43+a29);
+  a29=(a04*a43);
+  a29=(a03*a29);
+  a29=(-a29);
+  if (res[0]!=0) res[0][160]=a29;
+  a29=(a08*a27);
+  a44=(a37*a23);
+  a29=(a29+a44);
+  a44=(a39*a47);
+  a29=(a29+a44);
+  a44=(a04*a29);
+  a44=(a03*a44);
+  a44=(-a44);
+  if (res[0]!=0) res[0][161]=a44;
+  a27=(a41*a27);
+  a23=(a05*a23);
+  a27=(a27+a23);
+  a47=(a35*a47);
   a27=(a27+a47);
-  a46=(a25*a46);
-  a14=(a15*a14);
-  a46=(a46-a14);
-  a14=(a11*a46);
-  a27=(a27+a14);
-  a14=(a04*a27);
-  a14=(a03*a14);
-  a14=(-a14);
-  if (res[0]!=0) res[0][160]=a14;
-  a14=(a08*a31);
-  a47=(a37*a44);
-  a14=(a14+a47);
-  a47=(a39*a46);
-  a14=(a14+a47);
-  a47=(a04*a14);
+  a47=(a04*a27);
   a47=(a03*a47);
   a47=(-a47);
-  if (res[0]!=0) res[0][161]=a47;
-  a31=(a41*a31);
-  a44=(a05*a44);
-  a31=(a31+a44);
-  a46=(a35*a46);
-  a31=(a31+a46);
-  a46=(a04*a31);
-  a46=(a03*a46);
-  a46=(-a46);
-  if (res[0]!=0) res[0][162]=a46;
+  if (res[0]!=0) res[0][162]=a47;
+  a43=(a02*a43);
+  a43=(-a43);
+  if (res[0]!=0) res[0][163]=a43;
+  a29=(a02*a29);
+  a29=(-a29);
+  if (res[0]!=0) res[0][164]=a29;
   a27=(a02*a27);
   a27=(-a27);
-  if (res[0]!=0) res[0][163]=a27;
-  a14=(a02*a14);
-  a14=(-a14);
-  if (res[0]!=0) res[0][164]=a14;
-  a31=(a02*a31);
-  a31=(-a31);
-  if (res[0]!=0) res[0][165]=a31;
-  a31=(a29*a12);
-  a14=(a10*a06);
-  a14=(a23*a14);
-  a31=(a31+a14);
-  a14=(a02*a31);
-  a14=(-a14);
-  if (res[0]!=0) res[0][166]=a14;
-  a14=casadi_sq(a12);
-  a27=casadi_sq(a06);
-  a14=(a14+a27);
-  a14=(a23*a14);
-  a14=(a00-a14);
-  a27=(a02*a14);
-  a27=(-a27);
-  if (res[0]!=0) res[0][167]=a27;
-  a27=(a10*a12);
-  a27=(a23*a27);
-  a46=(a29*a06);
-  a27=(a27-a46);
-  a46=(a02*a27);
-  a46=(-a46);
-  if (res[0]!=0) res[0][168]=a46;
+  if (res[0]!=0) res[0][165]=a27;
+  a27=(a17*a12);
+  a29=(a10*a06);
+  a29=(a14*a29);
+  a27=(a27+a29);
+  a29=(a02*a27);
+  a29=(-a29);
+  if (res[0]!=0) res[0][166]=a29;
+  a29=casadi_sq(a12);
+  a43=casadi_sq(a06);
+  a29=(a29+a43);
+  a29=(a14*a29);
+  a29=(a00-a29);
+  a43=(a02*a29);
+  a43=(-a43);
+  if (res[0]!=0) res[0][167]=a43;
+  a43=(a10*a12);
+  a43=(a14*a43);
+  a47=(a17*a06);
+  a43=(a43-a47);
+  a47=(a02*a43);
+  a47=(-a47);
+  if (res[0]!=0) res[0][168]=a47;
   if (res[0]!=0) res[0][169]=a01;
   if (res[0]!=0) res[0][170]=a00;
   if (res[0]!=0) res[0][171]=a01;
@@ -1281,90 +1289,90 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[0]!=0) res[0][173]=a01;
   if (res[0]!=0) res[0][174]=a01;
   if (res[0]!=0) res[0][175]=a01;
-  a46=(a17*a16);
-  a44=(a07*a18);
-  a44=(a19*a44);
-  a46=(a46+a44);
-  a44=(a02*a46);
-  a44=(a04*a44);
-  a47=(a30*a44);
-  a48=casadi_sq(a18);
+  a47=(a18*a16);
+  a23=(a21*a33);
+  a23=(a34*a23);
+  a47=(a47+a23);
+  a23=(a02*a47);
+  a23=(a04*a23);
+  a44=(a30*a23);
+  a48=casadi_sq(a33);
   a49=casadi_sq(a16);
   a48=(a48+a49);
-  a48=(a19*a48);
+  a48=(a34*a48);
   a48=(a00-a48);
   a49=(a02*a48);
   a49=(a04*a49);
   a50=(a25*a49);
-  a47=(a47-a50);
-  a50=(a09*a47);
+  a44=(a44-a50);
+  a50=(a09*a44);
   a49=(a15*a49);
-  a07=(a07*a16);
-  a19=(a19*a07);
-  a17=(a17*a18);
-  a19=(a19-a17);
-  a17=(a02*a19);
-  a17=(a04*a17);
-  a18=(a30*a17);
-  a49=(a49-a18);
-  a18=(a24*a49);
-  a50=(a50+a18);
-  a17=(a25*a17);
-  a44=(a15*a44);
-  a17=(a17-a44);
-  a44=(a11*a17);
-  a50=(a50+a44);
-  a44=(a04*a50);
-  a44=(a03*a44);
-  a44=(-a44);
-  if (res[0]!=0) res[0][176]=a44;
-  a44=(a08*a47);
-  a18=(a37*a49);
-  a44=(a44+a18);
-  a18=(a39*a17);
+  a21=(a21*a16);
+  a34=(a34*a21);
+  a18=(a18*a33);
+  a34=(a34-a18);
+  a18=(a02*a34);
+  a18=(a04*a18);
+  a33=(a30*a18);
+  a49=(a49-a33);
+  a33=(a24*a49);
+  a50=(a50+a33);
+  a18=(a25*a18);
+  a23=(a15*a23);
+  a18=(a18-a23);
+  a23=(a11*a18);
+  a50=(a50+a23);
+  a23=(a04*a50);
+  a23=(a03*a23);
+  a23=(-a23);
+  if (res[0]!=0) res[0][176]=a23;
+  a23=(a08*a44);
+  a33=(a37*a49);
+  a23=(a23+a33);
+  a33=(a39*a18);
+  a23=(a23+a33);
+  a33=(a04*a23);
+  a33=(a03*a33);
+  a33=(-a33);
+  if (res[0]!=0) res[0][177]=a33;
+  a44=(a41*a44);
+  a49=(a05*a49);
+  a44=(a44+a49);
+  a18=(a35*a18);
   a44=(a44+a18);
   a18=(a04*a44);
   a18=(a03*a18);
   a18=(-a18);
-  if (res[0]!=0) res[0][177]=a18;
-  a47=(a41*a47);
-  a49=(a05*a49);
-  a47=(a47+a49);
-  a17=(a35*a17);
-  a47=(a47+a17);
-  a17=(a04*a47);
-  a17=(a03*a17);
-  a17=(-a17);
-  if (res[0]!=0) res[0][178]=a17;
+  if (res[0]!=0) res[0][178]=a18;
   a50=(a02*a50);
   a50=(-a50);
   if (res[0]!=0) res[0][179]=a50;
+  a23=(a02*a23);
+  a23=(-a23);
+  if (res[0]!=0) res[0][180]=a23;
   a44=(a02*a44);
   a44=(-a44);
-  if (res[0]!=0) res[0][180]=a44;
-  a47=(a02*a47);
-  a47=(-a47);
-  if (res[0]!=0) res[0][181]=a47;
-  a47=(a12*a06);
-  a47=(a23*a47);
-  a44=(a29*a10);
-  a47=(a47-a44);
-  a44=(a02*a47);
-  a44=(-a44);
-  if (res[0]!=0) res[0][182]=a44;
-  a29=(a29*a06);
+  if (res[0]!=0) res[0][181]=a44;
+  a44=(a12*a06);
+  a44=(a14*a44);
+  a23=(a17*a10);
+  a44=(a44-a23);
+  a23=(a02*a44);
+  a23=(-a23);
+  if (res[0]!=0) res[0][182]=a23;
+  a17=(a17*a06);
   a12=(a12*a10);
-  a12=(a23*a12);
-  a29=(a29+a12);
-  a12=(a02*a29);
+  a12=(a14*a12);
+  a17=(a17+a12);
+  a12=(a02*a17);
   a12=(-a12);
   if (res[0]!=0) res[0][183]=a12;
   a10=casadi_sq(a10);
   a06=casadi_sq(a06);
   a10=(a10+a06);
-  a23=(a23*a10);
-  a23=(a00-a23);
-  a10=(a02*a23);
+  a14=(a14*a10);
+  a14=(a00-a14);
+  a10=(a02*a14);
   a10=(-a10);
   if (res[0]!=0) res[0][184]=a10;
   if (res[0]!=0) res[0][185]=a01;
@@ -1477,66 +1485,66 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[0]!=0) res[0][253]=a01;
   if (res[0]!=0) res[0][254]=a01;
   if (res[0]!=0) res[0][255]=a00;
-  a28=(a02*a28);
-  a28=(a04*a28);
-  a10=(a30*a28);
   a22=(a02*a22);
   a22=(a04*a22);
-  a06=(a25*a22);
+  a10=(a30*a22);
+  a19=(a02*a19);
+  a19=(a04*a19);
+  a06=(a25*a19);
   a10=(a10-a06);
   a06=(a09*a10);
-  a22=(a15*a22);
-  a43=(a02*a43);
-  a43=(a04*a43);
-  a12=(a30*a43);
-  a22=(a22-a12);
-  a12=(a24*a22);
+  a19=(a15*a19);
+  a46=(a02*a46);
+  a46=(a04*a46);
+  a12=(a30*a46);
+  a19=(a19-a12);
+  a12=(a24*a19);
   a06=(a06+a12);
-  a43=(a25*a43);
-  a28=(a15*a28);
-  a43=(a43-a28);
-  a28=(a11*a43);
-  a06=(a06+a28);
-  a28=(a04*a06);
-  a28=(a03*a28);
-  a28=(-a28);
-  if (res[1]!=0) res[1][0]=a28;
-  a28=(a08*a10);
-  a12=(a37*a22);
-  a28=(a28+a12);
-  a12=(a39*a43);
-  a28=(a28+a12);
-  a12=(a04*a28);
+  a46=(a25*a46);
+  a22=(a15*a22);
+  a46=(a46-a22);
+  a22=(a11*a46);
+  a06=(a06+a22);
+  a22=(a04*a06);
+  a22=(a03*a22);
+  a22=(-a22);
+  if (res[1]!=0) res[1][0]=a22;
+  a22=(a08*a10);
+  a12=(a37*a19);
+  a22=(a22+a12);
+  a12=(a39*a46);
+  a22=(a22+a12);
+  a12=(a04*a22);
   a12=(a03*a12);
   a12=(-a12);
   if (res[1]!=0) res[1][1]=a12;
   a10=(a41*a10);
-  a22=(a05*a22);
-  a10=(a10+a22);
-  a43=(a35*a43);
-  a10=(a10+a43);
-  a43=(a04*a10);
-  a43=(a03*a43);
-  a43=(-a43);
-  if (res[1]!=0) res[1][2]=a43;
+  a19=(a05*a19);
+  a10=(a10+a19);
+  a46=(a35*a46);
+  a10=(a10+a46);
+  a46=(a04*a10);
+  a46=(a03*a46);
+  a46=(-a46);
+  if (res[1]!=0) res[1][2]=a46;
   a06=(a02*a06);
   a06=(-a06);
   if (res[1]!=0) res[1][3]=a06;
-  a28=(a02*a28);
-  a28=(-a28);
-  if (res[1]!=0) res[1][4]=a28;
+  a22=(a02*a22);
+  a22=(-a22);
+  if (res[1]!=0) res[1][4]=a22;
   a10=(a02*a10);
   a10=(-a10);
   if (res[1]!=0) res[1][5]=a10;
+  a28=(a02*a28);
+  a28=(-a28);
+  if (res[1]!=0) res[1][6]=a28;
+  a31=(a02*a31);
+  a31=(-a31);
+  if (res[1]!=0) res[1][7]=a31;
   a26=(a02*a26);
   a26=(-a26);
-  if (res[1]!=0) res[1][6]=a26;
-  a42=(a02*a42);
-  a42=(-a42);
-  if (res[1]!=0) res[1][7]=a42;
-  a21=(a02*a21);
-  a21=(-a21);
-  if (res[1]!=0) res[1][8]=a21;
+  if (res[1]!=0) res[1][8]=a26;
   if (res[1]!=0) res[1][9]=a01;
   if (res[1]!=0) res[1][10]=a01;
   if (res[1]!=0) res[1][11]=a01;
@@ -1544,66 +1552,66 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[1]!=0) res[1][13]=a01;
   if (res[1]!=0) res[1][14]=a01;
   if (res[1]!=0) res[1][15]=a01;
-  a34=(a02*a34);
-  a34=(a04*a34);
-  a21=(a30*a34);
-  a33=(a02*a33);
-  a33=(a04*a33);
-  a42=(a25*a33);
-  a21=(a21-a42);
-  a42=(a09*a21);
-  a33=(a15*a33);
+  a07=(a02*a07);
+  a07=(a04*a07);
+  a26=(a30*a07);
+  a42=(a02*a42);
+  a42=(a04*a42);
+  a31=(a25*a42);
+  a26=(a26-a31);
+  a31=(a09*a26);
+  a42=(a15*a42);
   a45=(a02*a45);
   a45=(a04*a45);
-  a26=(a30*a45);
-  a33=(a33-a26);
-  a26=(a24*a33);
-  a42=(a42+a26);
+  a28=(a30*a45);
+  a42=(a42-a28);
+  a28=(a24*a42);
+  a31=(a31+a28);
   a45=(a25*a45);
-  a34=(a15*a34);
-  a45=(a45-a34);
-  a34=(a11*a45);
-  a42=(a42+a34);
-  a34=(a04*a42);
-  a34=(a03*a34);
-  a34=(-a34);
-  if (res[1]!=0) res[1][16]=a34;
-  a34=(a08*a21);
-  a26=(a37*a33);
-  a34=(a34+a26);
-  a26=(a39*a45);
-  a34=(a34+a26);
-  a26=(a04*a34);
-  a26=(a03*a26);
-  a26=(-a26);
-  if (res[1]!=0) res[1][17]=a26;
-  a21=(a41*a21);
-  a33=(a05*a33);
-  a21=(a21+a33);
+  a07=(a15*a07);
+  a45=(a45-a07);
+  a07=(a11*a45);
+  a31=(a31+a07);
+  a07=(a04*a31);
+  a07=(a03*a07);
+  a07=(-a07);
+  if (res[1]!=0) res[1][16]=a07;
+  a07=(a08*a26);
+  a28=(a37*a42);
+  a07=(a07+a28);
+  a28=(a39*a45);
+  a07=(a07+a28);
+  a28=(a04*a07);
+  a28=(a03*a28);
+  a28=(-a28);
+  if (res[1]!=0) res[1][17]=a28;
+  a26=(a41*a26);
+  a42=(a05*a42);
+  a26=(a26+a42);
   a45=(a35*a45);
-  a21=(a21+a45);
-  a45=(a04*a21);
+  a26=(a26+a45);
+  a45=(a04*a26);
   a45=(a03*a45);
   a45=(-a45);
   if (res[1]!=0) res[1][18]=a45;
-  a42=(a02*a42);
-  a42=(-a42);
-  if (res[1]!=0) res[1][19]=a42;
-  a34=(a02*a34);
-  a34=(-a34);
-  if (res[1]!=0) res[1][20]=a34;
-  a21=(a02*a21);
-  a21=(-a21);
-  if (res[1]!=0) res[1][21]=a21;
   a31=(a02*a31);
   a31=(-a31);
-  if (res[1]!=0) res[1][22]=a31;
-  a14=(a02*a14);
-  a14=(-a14);
-  if (res[1]!=0) res[1][23]=a14;
+  if (res[1]!=0) res[1][19]=a31;
+  a07=(a02*a07);
+  a07=(-a07);
+  if (res[1]!=0) res[1][20]=a07;
+  a26=(a02*a26);
+  a26=(-a26);
+  if (res[1]!=0) res[1][21]=a26;
   a27=(a02*a27);
   a27=(-a27);
-  if (res[1]!=0) res[1][24]=a27;
+  if (res[1]!=0) res[1][22]=a27;
+  a29=(a02*a29);
+  a29=(-a29);
+  if (res[1]!=0) res[1][23]=a29;
+  a43=(a02*a43);
+  a43=(-a43);
+  if (res[1]!=0) res[1][24]=a43;
   if (res[1]!=0) res[1][25]=a01;
   if (res[1]!=0) res[1][26]=a01;
   if (res[1]!=0) res[1][27]=a01;
@@ -1611,66 +1619,66 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[1]!=0) res[1][29]=a01;
   if (res[1]!=0) res[1][30]=a01;
   if (res[1]!=0) res[1][31]=a01;
-  a46=(a02*a46);
-  a46=(a04*a46);
-  a27=(a30*a46);
+  a47=(a02*a47);
+  a47=(a04*a47);
+  a43=(a30*a47);
   a48=(a02*a48);
   a48=(a04*a48);
-  a14=(a25*a48);
-  a27=(a27-a14);
-  a14=(a09*a27);
+  a29=(a25*a48);
+  a43=(a43-a29);
+  a29=(a09*a43);
   a48=(a15*a48);
-  a19=(a02*a19);
-  a19=(a04*a19);
-  a30=(a30*a19);
+  a34=(a02*a34);
+  a34=(a04*a34);
+  a30=(a30*a34);
   a48=(a48-a30);
   a30=(a24*a48);
-  a14=(a14+a30);
-  a25=(a25*a19);
-  a15=(a15*a46);
+  a29=(a29+a30);
+  a25=(a25*a34);
+  a15=(a15*a47);
   a25=(a25-a15);
   a15=(a11*a25);
-  a14=(a14+a15);
-  a15=(a04*a14);
+  a29=(a29+a15);
+  a15=(a04*a29);
   a15=(a03*a15);
   a15=(-a15);
   if (res[1]!=0) res[1][32]=a15;
-  a15=(a08*a27);
-  a46=(a37*a48);
-  a15=(a15+a46);
-  a46=(a39*a25);
-  a15=(a15+a46);
-  a46=(a04*a15);
-  a46=(a03*a46);
-  a46=(-a46);
-  if (res[1]!=0) res[1][33]=a46;
-  a27=(a41*a27);
+  a15=(a08*a43);
+  a47=(a37*a48);
+  a15=(a15+a47);
+  a47=(a39*a25);
+  a15=(a15+a47);
+  a47=(a04*a15);
+  a47=(a03*a47);
+  a47=(-a47);
+  if (res[1]!=0) res[1][33]=a47;
+  a43=(a41*a43);
   a48=(a05*a48);
-  a27=(a27+a48);
+  a43=(a43+a48);
   a25=(a35*a25);
-  a27=(a27+a25);
-  a25=(a04*a27);
+  a43=(a43+a25);
+  a25=(a04*a43);
   a25=(a03*a25);
   a25=(-a25);
   if (res[1]!=0) res[1][34]=a25;
-  a14=(a02*a14);
-  a14=(-a14);
-  if (res[1]!=0) res[1][35]=a14;
+  a29=(a02*a29);
+  a29=(-a29);
+  if (res[1]!=0) res[1][35]=a29;
   a15=(a02*a15);
   a15=(-a15);
   if (res[1]!=0) res[1][36]=a15;
-  a27=(a02*a27);
-  a27=(-a27);
-  if (res[1]!=0) res[1][37]=a27;
-  a47=(a02*a47);
-  a47=(-a47);
-  if (res[1]!=0) res[1][38]=a47;
-  a29=(a02*a29);
-  a29=(-a29);
-  if (res[1]!=0) res[1][39]=a29;
-  a23=(a02*a23);
-  a23=(-a23);
-  if (res[1]!=0) res[1][40]=a23;
+  a43=(a02*a43);
+  a43=(-a43);
+  if (res[1]!=0) res[1][37]=a43;
+  a44=(a02*a44);
+  a44=(-a44);
+  if (res[1]!=0) res[1][38]=a44;
+  a17=(a02*a17);
+  a17=(-a17);
+  if (res[1]!=0) res[1][39]=a17;
+  a14=(a02*a14);
+  a14=(-a14);
+  if (res[1]!=0) res[1][40]=a14;
   if (res[1]!=0) res[1][41]=a01;
   if (res[1]!=0) res[1][42]=a01;
   if (res[1]!=0) res[1][43]=a01;
@@ -1678,10 +1686,10 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[1]!=0) res[1][45]=a01;
   if (res[1]!=0) res[1][46]=a01;
   if (res[1]!=0) res[1][47]=a01;
-  a23=(a04*a09);
-  a23=(a03*a23);
-  a23=(-a23);
-  if (res[1]!=0) res[1][48]=a23;
+  a14=(a04*a09);
+  a14=(a03*a14);
+  a14=(-a14);
+  if (res[1]!=0) res[1][48]=a14;
   a20=(a03*a20);
   a20=(-a20);
   if (res[1]!=0) res[1][49]=a20;
@@ -1880,34 +1888,34 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int error_state_jacobians(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int error_state_jacobians(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f1(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int error_state_jacobians_checkout(void) {
+int error_state_jacobians_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void error_state_jacobians_release(int mem) {
+void error_state_jacobians_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void error_state_jacobians_incref(void) {
+void error_state_jacobians_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void error_state_jacobians_decref(void) {
+void error_state_jacobians_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int error_state_jacobians_n_in(void) { return 3;}
+casadi_int error_state_jacobians_n_in(void) { return 3;}
 
-CASADI_SYMBOL_EXPORT casadi_int error_state_jacobians_n_out(void) { return 2;}
+casadi_int error_state_jacobians_n_out(void) { return 2;}
 
-CASADI_SYMBOL_EXPORT casadi_real error_state_jacobians_default_in(casadi_int i) {
+casadi_real error_state_jacobians_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* error_state_jacobians_name_in(casadi_int i) {
+const char* error_state_jacobians_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "u";
@@ -1916,7 +1924,7 @@ CASADI_SYMBOL_EXPORT const char* error_state_jacobians_name_in(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* error_state_jacobians_name_out(casadi_int i) {
+const char* error_state_jacobians_name_out(casadi_int i) {
   switch (i) {
     case 0: return "F";
     case 1: return "G";
@@ -1924,7 +1932,7 @@ CASADI_SYMBOL_EXPORT const char* error_state_jacobians_name_out(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* error_state_jacobians_sparsity_in(casadi_int i) {
+const casadi_int* error_state_jacobians_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s1;
@@ -1933,7 +1941,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* error_state_jacobians_sparsity_in(casadi_
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* error_state_jacobians_sparsity_out(casadi_int i) {
+const casadi_int* error_state_jacobians_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s4;
     case 1: return casadi_s5;
@@ -1941,7 +1949,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* error_state_jacobians_sparsity_out(casadi
   }
 }
 
-CASADI_SYMBOL_EXPORT int error_state_jacobians_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int error_state_jacobians_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 3;
   if (sz_res) *sz_res = 2;
   if (sz_iw) *sz_iw = 0;
@@ -1949,7 +1957,7 @@ CASADI_SYMBOL_EXPORT int error_state_jacobians_work(casadi_int *sz_arg, casadi_i
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int error_state_jacobians_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int error_state_jacobians_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 3*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 2*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
@@ -2006,108 +2014,108 @@ static int casadi_f2(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   a08=(a08+a09);
   a08=(a06?a08:0);
   a09=(!a06);
-  a10=(a06?a05:0);
-  a11=(!a06);
-  a11=(a11?a02:0);
-  a10=(a10+a11);
-  a10=sqrt(a10);
-  a11=2.;
-  a12=(a10/a11);
-  a12=cos(a12);
-  a09=(a09?a12:0);
+  a05=(a06?a05:0);
+  a10=(!a06);
+  a10=(a10?a02:0);
+  a05=(a05+a10);
+  a05=sqrt(a05);
+  a10=2.;
+  a11=(a05/a10);
+  a11=cos(a11);
+  a09=(a09?a11:0);
   a08=(a08+a09);
   a09=(a00*a08);
-  a12=arg[0]? arg[0][7] : 0;
-  a13=5.0000000000000000e-01;
-  a14=48.;
-  a14=(a02/a14);
-  a14=(a13-a14);
+  a11=arg[0]? arg[0][7] : 0;
+  a12=5.0000000000000000e-01;
+  a13=48.;
+  a13=(a02/a13);
+  a13=(a12-a13);
   a02=casadi_sq(a02);
-  a15=3840.;
-  a02=(a02/a15);
-  a14=(a14+a02);
-  a14=(a06?a14:0);
+  a14=3840.;
+  a02=(a02/a14);
+  a13=(a13+a02);
+  a13=(a06?a13:0);
   a06=(!a06);
-  a11=(a10/a11);
-  a11=sin(a11);
-  a11=(a11/a10);
-  a06=(a06?a11:0);
-  a14=(a14+a06);
-  a06=(a14*a01);
-  a11=(a12*a06);
-  a10=arg[0]? arg[0][8] : 0;
-  a02=(a14*a03);
-  a15=(a10*a02);
-  a11=(a11+a15);
+  a02=(a05/a10);
+  a02=sin(a02);
+  a02=(a02/a05);
+  a06=(a06?a02:0);
+  a13=(a13+a06);
+  a06=(a13*a01);
+  a02=(a11*a06);
+  a05=arg[0]? arg[0][8] : 0;
+  a14=(a13*a03);
+  a15=(a05*a14);
+  a02=(a02+a15);
   a15=arg[0]? arg[0][9] : 0;
-  a14=(a14*a04);
-  a16=(a15*a14);
-  a11=(a11+a16);
-  a09=(a09-a11);
-  a11=casadi_sq(a09);
+  a13=(a13*a04);
+  a16=(a15*a13);
+  a02=(a02+a16);
+  a09=(a09-a02);
+  a02=casadi_sq(a09);
   a16=(a00*a06);
-  a17=(a08*a12);
+  a17=(a08*a11);
   a16=(a16+a17);
-  a17=(a10*a14);
-  a18=(a15*a02);
+  a17=(a05*a13);
+  a18=(a15*a14);
   a17=(a17-a18);
   a16=(a16+a17);
   a17=casadi_sq(a16);
-  a11=(a11+a17);
-  a17=(a00*a02);
-  a18=(a08*a10);
+  a02=(a02+a17);
+  a17=(a00*a14);
+  a18=(a08*a05);
   a17=(a17+a18);
   a18=(a15*a06);
-  a19=(a12*a14);
+  a19=(a11*a13);
   a18=(a18-a19);
   a17=(a17+a18);
   a18=casadi_sq(a17);
-  a11=(a11+a18);
-  a00=(a00*a14);
+  a02=(a02+a18);
+  a00=(a00*a13);
   a08=(a08*a15);
   a00=(a00+a08);
-  a12=(a12*a02);
-  a10=(a10*a06);
-  a12=(a12-a10);
-  a00=(a00+a12);
-  a12=casadi_sq(a00);
-  a11=(a11+a12);
-  a11=sqrt(a11);
-  a09=(a09/a11);
+  a11=(a11*a14);
+  a05=(a05*a06);
+  a11=(a11-a05);
+  a00=(a00+a11);
+  a11=casadi_sq(a00);
+  a02=(a02+a11);
+  a02=sqrt(a02);
+  a09=(a09/a02);
   if (res[0]!=0) res[0][6]=a09;
-  a16=(a16/a11);
+  a16=(a16/a02);
   if (res[0]!=0) res[0][7]=a16;
-  a17=(a17/a11);
+  a17=(a17/a02);
   if (res[0]!=0) res[0][8]=a17;
-  a00=(a00/a11);
+  a00=(a00/a02);
   if (res[0]!=0) res[0][9]=a00;
   a00=arg[0]? arg[0][10] : 0;
-  a11=arg[1]? arg[1][9] : 0;
-  a00=(a00+a11);
+  a02=arg[1]? arg[1][9] : 0;
+  a00=(a00+a02);
   if (res[0]!=0) res[0][10]=a00;
   a00=arg[0]? arg[0][11] : 0;
-  a11=arg[1]? arg[1][10] : 0;
-  a00=(a00+a11);
+  a02=arg[1]? arg[1][10] : 0;
+  a00=(a00+a02);
   if (res[0]!=0) res[0][11]=a00;
   a00=arg[0]? arg[0][12] : 0;
-  a11=arg[1]? arg[1][11] : 0;
-  a00=(a00+a11);
+  a02=arg[1]? arg[1][11] : 0;
+  a00=(a00+a02);
   if (res[0]!=0) res[0][12]=a00;
   a00=arg[0]? arg[0][13] : 0;
-  a11=arg[1]? arg[1][12] : 0;
-  a00=(a00+a11);
+  a02=arg[1]? arg[1][12] : 0;
+  a00=(a00+a02);
   if (res[0]!=0) res[0][13]=a00;
   a00=arg[0]? arg[0][14] : 0;
-  a11=arg[1]? arg[1][13] : 0;
-  a00=(a00+a11);
+  a02=arg[1]? arg[1][13] : 0;
+  a00=(a00+a02);
   if (res[0]!=0) res[0][14]=a00;
   a00=arg[0]? arg[0][15] : 0;
-  a11=arg[1]? arg[1][14] : 0;
-  a00=(a00+a11);
+  a02=arg[1]? arg[1][14] : 0;
+  a00=(a00+a02);
   if (res[0]!=0) res[0][15]=a00;
   a00=arg[0]? arg[0][16] : 0;
-  a11=arg[1]? arg[1][15] : 0;
-  a00=(a00+a11);
+  a02=arg[1]? arg[1][15] : 0;
+  a00=(a00+a02);
   if (res[0]!=0) res[0][16]=a00;
   if (res[1]!=0) res[1][0]=a07;
   a00=0.;
@@ -2212,63 +2220,76 @@ static int casadi_f2(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[1]!=0) res[1][99]=a00;
   if (res[1]!=0) res[1][100]=a00;
   if (res[1]!=0) res[1][101]=a00;
-  a11=casadi_sq(a01);
+  a02=casadi_sq(a01);
   a17=casadi_sq(a03);
-  a11=(a11+a17);
+  a02=(a02+a17);
   a17=casadi_sq(a04);
-  a11=(a11+a17);
-  a17=(a11<a05);
-  a16=1.6666666666666666e-01;
-  a09=120.;
-  a09=(a11/a09);
-  a16=(a16-a09);
-  a09=casadi_sq(a11);
-  a12=5040.;
-  a09=(a09/a12);
-  a16=(a16+a09);
-  a16=(a17?a16:0);
-  a09=(!a17);
-  a05=(a17?a05:0);
-  a12=(!a17);
-  a12=(a12?a11:0);
-  a05=(a05+a12);
-  a12=sqrt(a05);
-  a10=sin(a12);
-  a10=(a12-a10);
-  a06=(a05*a12);
-  a10=(a10/a06);
-  a09=(a09?a10:0);
-  a16=(a16+a09);
-  a09=casadi_sq(a04);
-  a10=casadi_sq(a03);
-  a09=(a09+a10);
-  a09=(a16*a09);
-  a09=(a07-a09);
-  if (res[1]!=0) res[1][102]=a09;
-  a09=(a01*a03);
-  a09=(a16*a09);
-  a10=24.;
-  a10=(a11/a10);
-  a13=(a13-a10);
-  a11=casadi_sq(a11);
-  a10=720.;
-  a11=(a11/a10);
-  a13=(a13+a11);
-  a13=(a17?a13:0);
-  a17=(!a17);
-  a12=cos(a12);
-  a12=(a07-a12);
-  a12=(a12/a05);
-  a17=(a17?a12:0);
-  a13=(a13+a17);
-  a17=(a13*a04);
-  a09=(a09-a17);
-  if (res[1]!=0) res[1][103]=a09;
-  a09=(a13*a03);
-  a17=(a01*a04);
-  a17=(a16*a17);
-  a09=(a09+a17);
-  if (res[1]!=0) res[1][104]=a09;
+  a02=(a02+a17);
+  a17=6.2500000000000000e-02;
+  a16=(a02<a17);
+  a09=1.6666666666666666e-01;
+  a11=120.;
+  a11=(a02/a11);
+  a09=(a09-a11);
+  a11=casadi_sq(a02);
+  a05=5040.;
+  a11=(a11/a05);
+  a09=(a09+a11);
+  a11=casadi_sq(a02);
+  a11=(a02*a11);
+  a05=362880.;
+  a11=(a11/a05);
+  a09=(a09-a11);
+  a09=(a16?a09:0);
+  a11=(!a16);
+  a17=(a16?a17:0);
+  a05=(!a16);
+  a05=(a05?a02:0);
+  a17=(a17+a05);
+  a05=sqrt(a17);
+  a06=sin(a05);
+  a06=(a05-a06);
+  a17=(a17*a05);
+  a06=(a06/a17);
+  a11=(a11?a06:0);
+  a09=(a09+a11);
+  a11=casadi_sq(a04);
+  a06=casadi_sq(a03);
+  a11=(a11+a06);
+  a11=(a09*a11);
+  a11=(a07-a11);
+  if (res[1]!=0) res[1][102]=a11;
+  a11=(a01*a03);
+  a11=(a09*a11);
+  a06=24.;
+  a06=(a02/a06);
+  a06=(a12-a06);
+  a17=casadi_sq(a02);
+  a14=720.;
+  a17=(a17/a14);
+  a06=(a06+a17);
+  a17=casadi_sq(a02);
+  a02=(a02*a17);
+  a17=40320.;
+  a02=(a02/a17);
+  a06=(a06-a02);
+  a06=(a16?a06:0);
+  a16=(!a16);
+  a05=(a05/a10);
+  a10=sin(a05);
+  a10=(a10/a05);
+  a10=casadi_sq(a10);
+  a12=(a12*a10);
+  a16=(a16?a12:0);
+  a06=(a06+a16);
+  a16=(a06*a04);
+  a11=(a11-a16);
+  if (res[1]!=0) res[1][103]=a11;
+  a11=(a06*a03);
+  a16=(a01*a04);
+  a16=(a09*a16);
+  a11=(a11+a16);
+  if (res[1]!=0) res[1][104]=a11;
   if (res[1]!=0) res[1][105]=a00;
   if (res[1]!=0) res[1][106]=a00;
   if (res[1]!=0) res[1][107]=a00;
@@ -2282,22 +2303,22 @@ static int casadi_f2(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[1]!=0) res[1][115]=a00;
   if (res[1]!=0) res[1][116]=a00;
   if (res[1]!=0) res[1][117]=a00;
-  a09=(a13*a04);
-  a17=(a03*a01);
-  a17=(a16*a17);
-  a09=(a09+a17);
-  if (res[1]!=0) res[1][118]=a09;
-  a09=casadi_sq(a04);
-  a17=casadi_sq(a01);
-  a09=(a09+a17);
-  a09=(a16*a09);
-  a09=(a07-a09);
-  if (res[1]!=0) res[1][119]=a09;
-  a09=(a03*a04);
-  a09=(a16*a09);
-  a17=(a13*a01);
-  a09=(a09-a17);
-  if (res[1]!=0) res[1][120]=a09;
+  a11=(a06*a04);
+  a16=(a03*a01);
+  a16=(a09*a16);
+  a11=(a11+a16);
+  if (res[1]!=0) res[1][118]=a11;
+  a11=casadi_sq(a04);
+  a16=casadi_sq(a01);
+  a11=(a11+a16);
+  a11=(a09*a11);
+  a11=(a07-a11);
+  if (res[1]!=0) res[1][119]=a11;
+  a11=(a03*a04);
+  a11=(a09*a11);
+  a16=(a06*a01);
+  a11=(a11-a16);
+  if (res[1]!=0) res[1][120]=a11;
   if (res[1]!=0) res[1][121]=a00;
   if (res[1]!=0) res[1][122]=a00;
   if (res[1]!=0) res[1][123]=a00;
@@ -2311,22 +2332,22 @@ static int casadi_f2(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   if (res[1]!=0) res[1][131]=a00;
   if (res[1]!=0) res[1][132]=a00;
   if (res[1]!=0) res[1][133]=a00;
-  a09=(a04*a01);
-  a09=(a16*a09);
-  a17=(a13*a03);
-  a09=(a09-a17);
-  if (res[1]!=0) res[1][134]=a09;
-  a13=(a13*a01);
+  a11=(a04*a01);
+  a11=(a09*a11);
+  a16=(a06*a03);
+  a11=(a11-a16);
+  if (res[1]!=0) res[1][134]=a11;
+  a06=(a06*a01);
   a04=(a04*a03);
-  a04=(a16*a04);
-  a13=(a13+a04);
-  if (res[1]!=0) res[1][135]=a13;
+  a04=(a09*a04);
+  a06=(a06+a04);
+  if (res[1]!=0) res[1][135]=a06;
   a03=casadi_sq(a03);
   a01=casadi_sq(a01);
   a03=(a03+a01);
-  a16=(a16*a03);
-  a16=(a07-a16);
-  if (res[1]!=0) res[1][136]=a16;
+  a09=(a09*a03);
+  a09=(a07-a09);
+  if (res[1]!=0) res[1][136]=a09;
   if (res[1]!=0) res[1][137]=a00;
   if (res[1]!=0) res[1][138]=a00;
   if (res[1]!=0) res[1][139]=a00;
@@ -2449,34 +2470,34 @@ static int casadi_f2(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int error_state_inject(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int error_state_inject(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f2(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int error_state_inject_checkout(void) {
+int error_state_inject_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void error_state_inject_release(int mem) {
+void error_state_inject_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void error_state_inject_incref(void) {
+void error_state_inject_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void error_state_inject_decref(void) {
+void error_state_inject_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int error_state_inject_n_in(void) { return 2;}
+casadi_int error_state_inject_n_in(void) { return 2;}
 
-CASADI_SYMBOL_EXPORT casadi_int error_state_inject_n_out(void) { return 2;}
+casadi_int error_state_inject_n_out(void) { return 2;}
 
-CASADI_SYMBOL_EXPORT casadi_real error_state_inject_default_in(casadi_int i) {
+casadi_real error_state_inject_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* error_state_inject_name_in(casadi_int i) {
+const char* error_state_inject_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "dx";
@@ -2484,7 +2505,7 @@ CASADI_SYMBOL_EXPORT const char* error_state_inject_name_in(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* error_state_inject_name_out(casadi_int i) {
+const char* error_state_inject_name_out(casadi_int i) {
   switch (i) {
     case 0: return "x_injected";
     case 1: return "G_reset";
@@ -2492,7 +2513,7 @@ CASADI_SYMBOL_EXPORT const char* error_state_inject_name_out(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* error_state_inject_sparsity_in(casadi_int i) {
+const casadi_int* error_state_inject_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s6;
@@ -2500,7 +2521,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* error_state_inject_sparsity_in(casadi_int
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* error_state_inject_sparsity_out(casadi_int i) {
+const casadi_int* error_state_inject_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s4;
@@ -2508,7 +2529,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* error_state_inject_sparsity_out(casadi_in
   }
 }
 
-CASADI_SYMBOL_EXPORT int error_state_inject_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int error_state_inject_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 2;
   if (sz_res) *sz_res = 2;
   if (sz_iw) *sz_iw = 0;
@@ -2516,7 +2537,7 @@ CASADI_SYMBOL_EXPORT int error_state_inject_work(casadi_int *sz_arg, casadi_int*
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int error_state_inject_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int error_state_inject_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 2*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 2*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);

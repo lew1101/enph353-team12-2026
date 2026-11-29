@@ -114,8 +114,8 @@
   
   <!-- Gazebo cameras and zero-angle lidar rays look along local +X.
        Downward origins are 3 mm below the mesh for unobstructed in-flight views.
-       Landing feet keep the camera above the ground. The LiDAR's 5 cm minimum
-       range still requires takeoff before altitude readings are usable. -->
+       Landing feet keep the camera above the ground. Keep the LiDAR's minimum
+       range below its ground clearance so it can measure altitude at rest. -->
   <xacro:sensor_frame name="optical_flow_camera_link" parent="base_link"
                       xyz="${mesh_center_x} ${mesh_center_y} ${down_sensor_z}" rpy="0 ${pi/2} 0"/>
   <xacro:sensor_frame name="optical_flow_camera_optical_frame" parent="optical_flow_camera_link"

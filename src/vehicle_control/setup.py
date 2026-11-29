@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'time_trial = vehicle_control.time_trial:main',
         ],
     },
 )

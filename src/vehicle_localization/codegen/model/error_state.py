@@ -1,6 +1,6 @@
 import casadi as ca
 
-from ..geometry.quaternion import quat2rot, quatconj, quatexp, quatlog, quatmul
+from ..geometry.quaternion import quat2rotmat, quatconj, quatexp, quatlog, quatmul
 from ..geometry.so3 import right_jacobian, skewsym
 from ..state import IMU, ErrorState, ProcessNoise, State, dt, dx, n, u, x
 
@@ -62,11 +62,11 @@ def error_state_model() -> ca.Function:
 
     # Midpoint rotation
     q_mid = quatmul(q, quatexp(phi / 2))
-    R_mid = quat2rot(q_mid)
+    R_mid = quat2rotmat(q_mid)
 
     # SO(3) Jacobians
-    R_half_inv = quat2rot(quatexp(-phi / 2))
-    R_full_inv = quat2rot(quatexp(-phi))
+    R_half_inv = quat2rotmat(quatexp(-phi / 2))
+    R_full_inv = quat2rotmat(quatexp(-phi))
 
     Jr_half = right_jacobian(phi / 2)
     Jr_full = right_jacobian(phi)

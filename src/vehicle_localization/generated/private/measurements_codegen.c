@@ -18,7 +18,7 @@ extern "C" {
   #define CASADI_PREFIX(ID) measurements_codegen_ ## ID
 #endif
 
-#include <math.h>
+#include <tgmath.h>
 
 #ifndef casadi_real
 #define casadi_real float
@@ -32,6 +32,7 @@ extern "C" {
 #define casadi_f0 CASADI_PREFIX(f0)
 #define casadi_f1 CASADI_PREFIX(f1)
 #define casadi_f2 CASADI_PREFIX(f2)
+#define casadi_f3 CASADI_PREFIX(f3)
 #define casadi_s0 CASADI_PREFIX(s0)
 #define casadi_s1 CASADI_PREFIX(s1)
 #define casadi_s2 CASADI_PREFIX(s2)
@@ -44,31 +45,16 @@ extern "C" {
 #define casadi_s9 CASADI_PREFIX(s9)
 #define casadi_sq CASADI_PREFIX(sq)
 
-/* Symbol visibility in DLLs */
-#ifndef CASADI_SYMBOL_EXPORT
-  #if defined(_WIN32) || defined(__WIN32__) || defined(__CYGWIN__)
-    #if defined(STATIC_LINKED)
-      #define CASADI_SYMBOL_EXPORT
-    #else
-      #define CASADI_SYMBOL_EXPORT __declspec(dllexport)
-    #endif
-  #elif defined(__GNUC__) && defined(GCC_HASCLASSVISIBILITY)
-    #define CASADI_SYMBOL_EXPORT __attribute__ ((visibility ("default")))
-  #else
-    #define CASADI_SYMBOL_EXPORT
-  #endif
-#endif
-
 casadi_real casadi_sq(casadi_real x) { return x*x;}
 
 /* Configuration this file was compiled with */
-CASADI_SYMBOL_EXPORT void measurements_codegen_casadi_version(int* major, int* minor, int* patch) {
+void measurements_codegen_casadi_version(int* major, int* minor, int* patch) {
   *major = 3;
   *minor = 8;
   *patch = 2;
 }
-CASADI_SYMBOL_EXPORT int measurements_codegen_casadi_int_size(void) { return (int) sizeof(casadi_int); }
-CASADI_SYMBOL_EXPORT int measurements_codegen_casadi_real_size(void) { return (int) sizeof(casadi_real); }
+int measurements_codegen_casadi_int_size(void) { return (int) sizeof(casadi_int); }
+int measurements_codegen_casadi_real_size(void) { return (int) sizeof(casadi_real); }
 
 static const casadi_int casadi_s0[3] = {17, 1, 1};
 static const casadi_int casadi_s1[3] = {3, 1, 1};
@@ -213,34 +199,34 @@ static int casadi_f0(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int lidar_measurement(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int lidar_measurement(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f0(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int lidar_measurement_checkout(void) {
+int lidar_measurement_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void lidar_measurement_release(int mem) {
+void lidar_measurement_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void lidar_measurement_incref(void) {
+void lidar_measurement_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void lidar_measurement_decref(void) {
+void lidar_measurement_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int lidar_measurement_n_in(void) { return 2;}
+casadi_int lidar_measurement_n_in(void) { return 2;}
 
-CASADI_SYMBOL_EXPORT casadi_int lidar_measurement_n_out(void) { return 2;}
+casadi_int lidar_measurement_n_out(void) { return 2;}
 
-CASADI_SYMBOL_EXPORT casadi_real lidar_measurement_default_in(casadi_int i) {
+casadi_real lidar_measurement_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* lidar_measurement_name_in(casadi_int i) {
+const char* lidar_measurement_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "t_body_lidar";
@@ -248,7 +234,7 @@ CASADI_SYMBOL_EXPORT const char* lidar_measurement_name_in(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* lidar_measurement_name_out(casadi_int i) {
+const char* lidar_measurement_name_out(casadi_int i) {
   switch (i) {
     case 0: return "z_hat";
     case 1: return "H";
@@ -256,7 +242,7 @@ CASADI_SYMBOL_EXPORT const char* lidar_measurement_name_out(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* lidar_measurement_sparsity_in(casadi_int i) {
+const casadi_int* lidar_measurement_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s1;
@@ -264,7 +250,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* lidar_measurement_sparsity_in(casadi_int 
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* lidar_measurement_sparsity_out(casadi_int i) {
+const casadi_int* lidar_measurement_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s2;
     case 1: return casadi_s3;
@@ -272,7 +258,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* lidar_measurement_sparsity_out(casadi_int
   }
 }
 
-CASADI_SYMBOL_EXPORT int lidar_measurement_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int lidar_measurement_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 2;
   if (sz_res) *sz_res = 2;
   if (sz_iw) *sz_iw = 0;
@@ -280,7 +266,7 @@ CASADI_SYMBOL_EXPORT int lidar_measurement_work(casadi_int *sz_arg, casadi_int* 
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int lidar_measurement_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int lidar_measurement_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 2*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 2*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
@@ -825,34 +811,34 @@ static int casadi_f1(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int height_initialize(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int height_initialize(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f1(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int height_initialize_checkout(void) {
+int height_initialize_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void height_initialize_release(int mem) {
+void height_initialize_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void height_initialize_incref(void) {
+void height_initialize_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void height_initialize_decref(void) {
+void height_initialize_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int height_initialize_n_in(void) { return 3;}
+casadi_int height_initialize_n_in(void) { return 3;}
 
-CASADI_SYMBOL_EXPORT casadi_int height_initialize_n_out(void) { return 3;}
+casadi_int height_initialize_n_out(void) { return 3;}
 
-CASADI_SYMBOL_EXPORT casadi_real height_initialize_default_in(casadi_int i) {
+casadi_real height_initialize_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* height_initialize_name_in(casadi_int i) {
+const char* height_initialize_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "range";
@@ -861,7 +847,7 @@ CASADI_SYMBOL_EXPORT const char* height_initialize_name_in(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* height_initialize_name_out(casadi_int i) {
+const char* height_initialize_name_out(casadi_int i) {
   switch (i) {
     case 0: return "initialized";
     case 1: return "J";
@@ -870,7 +856,7 @@ CASADI_SYMBOL_EXPORT const char* height_initialize_name_out(casadi_int i) {
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* height_initialize_sparsity_in(casadi_int i) {
+const casadi_int* height_initialize_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s2;
@@ -879,7 +865,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* height_initialize_sparsity_in(casadi_int 
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* height_initialize_sparsity_out(casadi_int i) {
+const casadi_int* height_initialize_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s4;
@@ -888,7 +874,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* height_initialize_sparsity_out(casadi_int
   }
 }
 
-CASADI_SYMBOL_EXPORT int height_initialize_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int height_initialize_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 3;
   if (sz_res) *sz_res = 3;
   if (sz_iw) *sz_iw = 0;
@@ -896,7 +882,7 @@ CASADI_SYMBOL_EXPORT int height_initialize_work(casadi_int *sz_arg, casadi_int* 
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int height_initialize_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int height_initialize_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 3*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 3*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
@@ -1602,34 +1588,34 @@ static int casadi_f2(const casadi_real** arg, casadi_real** res, casadi_int* iw,
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int optical_flow_measurement(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+int optical_flow_measurement(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
   return casadi_f2(arg, res, iw, w, mem);
 }
 
-CASADI_SYMBOL_EXPORT int optical_flow_measurement_checkout(void) {
+int optical_flow_measurement_checkout(void) {
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT void optical_flow_measurement_release(int mem) {
+void optical_flow_measurement_release(int mem) {
 }
 
-CASADI_SYMBOL_EXPORT void optical_flow_measurement_incref(void) {
+void optical_flow_measurement_incref(void) {
 }
 
-CASADI_SYMBOL_EXPORT void optical_flow_measurement_decref(void) {
+void optical_flow_measurement_decref(void) {
 }
 
-CASADI_SYMBOL_EXPORT casadi_int optical_flow_measurement_n_in(void) { return 4;}
+casadi_int optical_flow_measurement_n_in(void) { return 4;}
 
-CASADI_SYMBOL_EXPORT casadi_int optical_flow_measurement_n_out(void) { return 3;}
+casadi_int optical_flow_measurement_n_out(void) { return 3;}
 
-CASADI_SYMBOL_EXPORT casadi_real optical_flow_measurement_default_in(casadi_int i) {
+casadi_real optical_flow_measurement_default_in(casadi_int i) {
   switch (i) {
     default: return 0;
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* optical_flow_measurement_name_in(casadi_int i) {
+const char* optical_flow_measurement_name_in(casadi_int i) {
   switch (i) {
     case 0: return "x";
     case 1: return "u";
@@ -1639,7 +1625,7 @@ CASADI_SYMBOL_EXPORT const char* optical_flow_measurement_name_in(casadi_int i) 
   }
 }
 
-CASADI_SYMBOL_EXPORT const char* optical_flow_measurement_name_out(casadi_int i) {
+const char* optical_flow_measurement_name_out(casadi_int i) {
   switch (i) {
     case 0: return "z_hat";
     case 1: return "H";
@@ -1648,7 +1634,7 @@ CASADI_SYMBOL_EXPORT const char* optical_flow_measurement_name_out(casadi_int i)
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* optical_flow_measurement_sparsity_in(casadi_int i) {
+const casadi_int* optical_flow_measurement_sparsity_in(casadi_int i) {
   switch (i) {
     case 0: return casadi_s0;
     case 1: return casadi_s6;
@@ -1658,7 +1644,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* optical_flow_measurement_sparsity_in(casa
   }
 }
 
-CASADI_SYMBOL_EXPORT const casadi_int* optical_flow_measurement_sparsity_out(casadi_int i) {
+const casadi_int* optical_flow_measurement_sparsity_out(casadi_int i) {
   switch (i) {
     case 0: return casadi_s8;
     case 1: return casadi_s9;
@@ -1667,7 +1653,7 @@ CASADI_SYMBOL_EXPORT const casadi_int* optical_flow_measurement_sparsity_out(cas
   }
 }
 
-CASADI_SYMBOL_EXPORT int optical_flow_measurement_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int optical_flow_measurement_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 4;
   if (sz_res) *sz_res = 3;
   if (sz_iw) *sz_iw = 0;
@@ -1675,9 +1661,108 @@ CASADI_SYMBOL_EXPORT int optical_flow_measurement_work(casadi_int *sz_arg, casad
   return 0;
 }
 
-CASADI_SYMBOL_EXPORT int optical_flow_measurement_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+int optical_flow_measurement_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
   if (sz_arg) *sz_arg = 4*sizeof(const casadi_real*);
   if (sz_res) *sz_res = 3*sizeof(casadi_real*);
+  if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
+  if (sz_w) *sz_w = 0*sizeof(casadi_real);
+  return 0;
+}
+
+/* barometer_measurement:(x[17])->(z_hat,H[1x16]) */
+static int casadi_f3(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem) {
+  casadi_real a0, a1;
+  a0=arg[0]? arg[0][2] : 0;
+  if (res[0]!=0) res[0][0]=a0;
+  a0=0.;
+  if (res[1]!=0) res[1][0]=a0;
+  if (res[1]!=0) res[1][1]=a0;
+  a1=1.;
+  if (res[1]!=0) res[1][2]=a1;
+  if (res[1]!=0) res[1][3]=a0;
+  if (res[1]!=0) res[1][4]=a0;
+  if (res[1]!=0) res[1][5]=a0;
+  if (res[1]!=0) res[1][6]=a0;
+  if (res[1]!=0) res[1][7]=a0;
+  if (res[1]!=0) res[1][8]=a0;
+  if (res[1]!=0) res[1][9]=a0;
+  if (res[1]!=0) res[1][10]=a0;
+  if (res[1]!=0) res[1][11]=a0;
+  if (res[1]!=0) res[1][12]=a0;
+  if (res[1]!=0) res[1][13]=a0;
+  if (res[1]!=0) res[1][14]=a0;
+  if (res[1]!=0) res[1][15]=a0;
+  return 0;
+}
+
+int barometer_measurement(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem){
+  return casadi_f3(arg, res, iw, w, mem);
+}
+
+int barometer_measurement_checkout(void) {
+  return 0;
+}
+
+void barometer_measurement_release(int mem) {
+}
+
+void barometer_measurement_incref(void) {
+}
+
+void barometer_measurement_decref(void) {
+}
+
+casadi_int barometer_measurement_n_in(void) { return 1;}
+
+casadi_int barometer_measurement_n_out(void) { return 2;}
+
+casadi_real barometer_measurement_default_in(casadi_int i) {
+  switch (i) {
+    default: return 0;
+  }
+}
+
+const char* barometer_measurement_name_in(casadi_int i) {
+  switch (i) {
+    case 0: return "x";
+    default: return 0;
+  }
+}
+
+const char* barometer_measurement_name_out(casadi_int i) {
+  switch (i) {
+    case 0: return "z_hat";
+    case 1: return "H";
+    default: return 0;
+  }
+}
+
+const casadi_int* barometer_measurement_sparsity_in(casadi_int i) {
+  switch (i) {
+    case 0: return casadi_s0;
+    default: return 0;
+  }
+}
+
+const casadi_int* barometer_measurement_sparsity_out(casadi_int i) {
+  switch (i) {
+    case 0: return casadi_s2;
+    case 1: return casadi_s3;
+    default: return 0;
+  }
+}
+
+int barometer_measurement_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+  if (sz_arg) *sz_arg = 1;
+  if (sz_res) *sz_res = 2;
+  if (sz_iw) *sz_iw = 0;
+  if (sz_w) *sz_w = 0;
+  return 0;
+}
+
+int barometer_measurement_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w) {
+  if (sz_arg) *sz_arg = 1*sizeof(const casadi_real*);
+  if (sz_res) *sz_res = 2*sizeof(casadi_real*);
   if (sz_iw) *sz_iw = 0*sizeof(casadi_int);
   if (sz_w) *sz_w = 0*sizeof(casadi_real);
   return 0;

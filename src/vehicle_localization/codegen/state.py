@@ -13,6 +13,8 @@ class State:
 
 
 class ErrorState:
+    """World-frame position and velocity errors, right attitude error, and additive biases and height."""
+
     POS = slice(0, 3)
     VEL = slice(3, 6)
     ATT = slice(6, 9)

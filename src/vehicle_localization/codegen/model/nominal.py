@@ -1,6 +1,6 @@
 import casadi as ca
 
-from ..geometry.quaternion import quat2rot, quatexp, quatmul, quatnormalize
+from ..geometry.quaternion import quat2rotmat, quatexp, quatmul, quatnormalize
 from ..state import IMU, State, dt, g, u, x
 
 
@@ -21,7 +21,7 @@ def nominal_model() -> ca.Function:
     q_mid = quatmul(q, quatexp(w_nom * dt / 2))
     q_next = quatnormalize(quatmul(q, quatexp(w_nom * dt)))
 
-    a_world_mid = quat2rot(q_mid) @ a_nom + g
+    a_world_mid = quat2rotmat(q_mid) @ a_nom + g
 
     x_next = ca.vertcat(
         p + v * dt + 0.5 * a_world_mid * dt**2,
