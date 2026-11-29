@@ -4,8 +4,10 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "casadi>=3.8.2",
+    "jaxtyping>=0.3.11",
     "matplotlib>=3.11.2",
     "numpy<2",
+    "numpy-quaternion>=2024.0.13",
     "scipy<1.18",
 ]
 
