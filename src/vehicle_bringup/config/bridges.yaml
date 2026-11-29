@@ -1,7 +1,7 @@
 drone_sensor_bridge:
   ros__parameters:
     use_sim_time: true
-    bridge_names: [camera_info, flow_image, flow_camera_info, imu, altitude]
+    bridge_names: [camera_info, flow_image, flow_camera_info, imu, altitude, barometer]
     bridges:
       # Sensor measurements from Gazebo.
       camera_info:
@@ -24,12 +24,21 @@ drone_sensor_bridge:
         direction: GZ_TO_ROS
       imu:
         ros_topic_name: /imu/data
+        frame_id: imu_link
         gz_topic_name: /imu/data
         ros_type_name: sensor_msgs/msg/Imu
         gz_type_name: gz.msgs.IMU
         direction: GZ_TO_ROS
+      barometer:
+        ros_topic_name: /barometer/pressure
+        frame_id: base_link
+        gz_topic_name: /barometer/pressure
+        ros_type_name: sensor_msgs/msg/FluidPressure
+        gz_type_name: gz.msgs.FluidPressure
+        direction: GZ_TO_ROS
       altitude:
         ros_topic_name: /lidar/altitude
+        frame_id: altitude_lidar_link
         gz_topic_name: /lidar/altitude
         ros_type_name: sensor_msgs/msg/LaserScan
         gz_type_name: gz.msgs.LaserScan

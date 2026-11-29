@@ -1,4 +1,4 @@
-eskf_node:
+ins_node:
   ros__parameters:
     use_sim_time: true
     odom_frame: odom
@@ -7,7 +7,7 @@ eskf_node:
     lidar_frame: altitude_lidar_link
     flow_frame: optical_flow_camera_optical_frame
 
-    gravity: [0.0, 0.0, -9.80665]
+    gravity: [0.0, 0.0, -9.8]
     initial_position: [0.0, 0.0, 0.0]
     initial_velocity: [0.0, 0.0, 0.0]
     initial_gyro_bias: [0.0, 0.0, 0.0]
@@ -16,13 +16,14 @@ eskf_node:
     initial_ground_height: 0.0
     initialize_orientation_from_imu: true
     initialize_height_from_lidar: true
+    stationary_initialization_s: 0.20
 
     initial_position_variance: 1.0
     initial_velocity_variance: 1.0
-    initial_attitude_variance: 0.01
-    initial_gyro_bias_variance: 0.0001
-    initial_accel_bias_variance: 0.01
-    initial_ground_height_variance: 0.0001
+    initial_attitude_variance: 0.001
+    initial_gyro_bias_variance: 0.000001
+    initial_accel_bias_variance: 0.0001
+    initial_ground_height_variance: 0.0
 
     # Fixed mounts from drone.urdf.xacro; R_BC maps optical-frame vectors to body.
     lidar_offset: [-0.012, 0.0, -0.01425]
@@ -33,14 +34,22 @@ eskf_node:
     frame_warning_interval_ms: 5000
     pending_measurement_capacity: 128
     max_imu_dt: 0.1
-    max_measurement_delay: 0.02
+    fusion_delay_s: 0.10
+    output_attitude_tau_s: 0.08
+    output_velocity_tau_s: 0.08
+    output_position_tau_s: 0.12
+    publish_delayed_odometry: false
 
     # Continuous-time densities. At 200 Hz these match Gazebo's sample noise.
     gyro_noise_density: 0.0000141421356
     accel_noise_density: 0.00120208153
     gyro_bias_random_walk: 0.00001
     accel_bias_random_walk: 0.0001
-    ground_height_random_walk: 0.001
+    ground_height_random_walk: 0.0
     lidar_variance: 0.0001
     lidar_nis_threshold: 9.0
+    fuse_barometer: true
+    barometer_height_stddev_m: 0.08
+    barometer_nis_threshold: 9.0
     flow_nis_threshold: 9.21
+    flow_model_stddev_per_s: 0.20

@@ -1,6 +1,6 @@
 import casadi as ca
 
-from ..geometry.quaternion import quat2rot
+from ..geometry.quaternion import quat2rotmat
 from ..model.error_state import boxplus
 from ..state import IMU, ErrorState, State, u, x
 
@@ -24,7 +24,7 @@ def predict_optical_flow(
     w_nom = gyro - bw
 
     # Camera pose
-    R_WB = quat2rot(q)  # body to world
+    R_WB = quat2rotmat(q)  # body to world
     R_WC = R_WB @ R_BC  # camera to world
 
     p_WC = p + R_WB @ r_BC_m

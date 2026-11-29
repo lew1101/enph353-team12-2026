@@ -120,15 +120,17 @@ target_link_libraries(eskf_generated INTERFACE eskf)
 # ROS 2 node
 # -----------------------------
 
-add_executable(eskf_node
-  src/eskf_node.cpp
+add_executable(ins_node
+  src/ins_config.cpp
+  src/ins_node.cpp
+  src/output_predictor.cpp
 )
 
-target_link_libraries(eskf_node
+target_link_libraries(ins_node
     eskf
 )
 
-ament_target_dependencies(eskf_node
+ament_target_dependencies(ins_node
   rclcpp
   nav_msgs
   sensor_msgs
@@ -147,7 +149,7 @@ install(
 )
 
 install(
-  TARGETS eskf_node
+  TARGETS ins_node
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -174,7 +176,7 @@ ament_export_dependencies(eigen3_cmake_module Eigen3)
 #   find_package(ament_cmake_pytest REQUIRED)
 #   ament_add_pytest_test(eskf_node_integration test/test_eskf_node.py
 #     TIMEOUT 90
-#     ENV "ESKF_NODE_EXECUTABLE=$<TARGET_FILE:eskf_node>"
+#     ENV "ESKF_NODE_EXECUTABLE=$<TARGET_FILE:ins_node>"
 #   )
 # endif()
 

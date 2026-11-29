@@ -1,6 +1,6 @@
 import casadi as ca
 
-from ..geometry.quaternion import quat2rot
+from ..geometry.quaternion import quat2rotmat
 from ..model.error_state import boxminus, boxplus
 from ..state import ErrorState, State, dx, x
 
@@ -20,7 +20,7 @@ def predict_lidar(
     q = x[State.QUAT]
     hg = x[State.GND_HEIGHT]
 
-    R = quat2rot(q)
+    R = quat2rotmat(q)
     p_lidar = p + R @ r_body_lidar_m
     down_body = ca.DM([0, 0, -1])
     down_world = R @ down_body
@@ -58,7 +58,7 @@ def initialize_height(x: ca.SX, measured_range: ca.SX, offset: ca.SX) -> ca.SX:
     q = x[State.QUAT]
     hg = x[State.GND_HEIGHT]
 
-    Rq = quat2rot(q)
+    Rq = quat2rotmat(q)
 
     # z_body = hg + r*R_zz - (R*l)_z
     initialized[State.POS.start + 2] = hg + measured_range * Rq[2, 2] - (Rq @ offset)[2]

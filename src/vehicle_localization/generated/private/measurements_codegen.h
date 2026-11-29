@@ -71,6 +71,24 @@ int optical_flow_measurement_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, 
 #define optical_flow_measurement_SZ_RES 3
 #define optical_flow_measurement_SZ_IW 0
 #define optical_flow_measurement_SZ_W 0
+int barometer_measurement(const casadi_real** arg, casadi_real** res, casadi_int* iw, casadi_real* w, int mem);
+int barometer_measurement_checkout(void);
+void barometer_measurement_release(int mem);
+void barometer_measurement_incref(void);
+void barometer_measurement_decref(void);
+casadi_int barometer_measurement_n_in(void);
+casadi_int barometer_measurement_n_out(void);
+casadi_real barometer_measurement_default_in(casadi_int i);
+const char* barometer_measurement_name_in(casadi_int i);
+const char* barometer_measurement_name_out(casadi_int i);
+const casadi_int* barometer_measurement_sparsity_in(casadi_int i);
+const casadi_int* barometer_measurement_sparsity_out(casadi_int i);
+int barometer_measurement_work(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
+int barometer_measurement_work_bytes(casadi_int *sz_arg, casadi_int* sz_res, casadi_int *sz_iw, casadi_int *sz_w);
+#define barometer_measurement_SZ_ARG 1
+#define barometer_measurement_SZ_RES 2
+#define barometer_measurement_SZ_IW 0
+#define barometer_measurement_SZ_W 0
 void measurements_codegen_casadi_version(int* major, int* minor, int* patch);
 int measurements_codegen_casadi_int_size(void);
 int measurements_codegen_casadi_real_size(void);

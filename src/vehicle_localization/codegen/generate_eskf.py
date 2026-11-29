@@ -4,7 +4,7 @@ from pathlib import Path
 
 import casadi as ca
 
-from .measurements import lidar_model, optical_flow_model
+from .measurements import barometer_model, lidar_model, optical_flow_model
 from .measurements.lidar import height_initialization_model
 from .model import error_state_model, injection_model, nominal_model
 
@@ -35,6 +35,7 @@ def generate(output_dir: Path) -> None:
     measurements_cg.add(lidar_model())
     measurements_cg.add(height_initialization_model())
     measurements_cg.add(optical_flow_model())
+    measurements_cg.add(barometer_model())
     measurements_cg.generate(str(output_dir) + os.sep)
 
 

@@ -17,7 +17,7 @@ def launch_node(context):
     return [
         Node(
             package="vehicle_localization",
-            executable="eskf_node",
+            executable="ins_node",
             output="screen",
             parameters=parameters,
         )
