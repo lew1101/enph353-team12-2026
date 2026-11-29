@@ -1,0 +1,8 @@
+mission_node:
+  ros__parameters:
+    use_sim_time: true
+    team: "practice"
+    password: "placeholder"
+    inspection_timeout_s: 10.0
+    advance_retry_period_s: 0.25
+    score_stop_delay_s: 0.2

@@ -1,5 +1,3 @@
-"""Add drone settings and sensors around the original competition launch."""
-
 from launch import LaunchDescription
 from launch.actions import (
     AppendEnvironmentVariable,
@@ -102,10 +100,12 @@ def simulation_nodes(context, competition_share, robot_file):
 
 def flight_nodes(context, bringup_share):
     manual = LaunchConfiguration("flight_mode").perform(context) == "manual"
-    eskf_params = [PathJoinSubstitution([bringup_share, "config", "eskf.yaml"])]
+    eskf_params: list[PathJoinSubstitution | dict[str, bool]] = [
+        PathJoinSubstitution([bringup_share, "config", "eskf.yaml"])
+    ]
     if manual:
         eskf_params.append({"publish_delayed_odometry": True})
-    nodes = [
+    nodes: list[ExecuteProcess] = [
         Node(
             package="vehicle_localization",
             executable="ins_node",
@@ -115,14 +115,23 @@ def flight_nodes(context, bringup_share):
         )
     ]
     if not manual:
-        nodes.append(
-            Node(
-                package="vehicle_control",
-                executable="competition",
-                name="flight_controller",
-                output="screen",
-                parameters=[PathJoinSubstitution([bringup_share, "config", "controller.yaml"])],
-            )
+        nodes.extend(
+            [
+                Node(
+                    package="vehicle_control",
+                    executable="competition",
+                    name="flight_controller",
+                    output="screen",
+                    parameters=[PathJoinSubstitution([bringup_share, "config", "controller.yaml"])],
+                ),
+                Node(
+                    package="vehicle_mission",
+                    executable="mission_node",
+                    name="mission_node",
+                    output="screen",
+                    parameters=[PathJoinSubstitution([bringup_share, "config", "mission.yaml"])],
+                ),
+            ]
         )
         return nodes
 
