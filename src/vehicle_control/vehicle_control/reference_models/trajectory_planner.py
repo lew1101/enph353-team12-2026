@@ -112,7 +112,12 @@ class TrajectoryPlanner:
 
         self._remaining_waypoints: list[Waypoint] = []
         self._ends: list[float] = []
-        self._goal: Vector3 | None = None
+        self._goal: Waypoint | None = None
+
+    @property
+    def target_waypoint(self) -> Waypoint:
+        assert self._goal is not None
+        return self._goal
 
     @property
     def duration(self) -> float:
@@ -125,7 +130,7 @@ class TrajectoryPlanner:
 
         index = bisect_right(self._ends, elapsed_s)
         if index == len(self._ends):
-            return PositionReference(self._goal, np.zeros(3), np.zeros(3))
+            return PositionReference(self._goal.position_m, np.zeros(3), np.zeros(3))
 
         phase_start = self._ends[index - 1] if index != 0 else 0.0
         return self._phases[index].sample(elapsed_s - phase_start)
@@ -152,7 +157,7 @@ class TrajectoryPlanner:
                     break
 
         segment = waypoints[:segment_end]
-        goal = segment[-1].position_m
+        goal = segment[-1]
 
         # a target at the starting position is already reached.
         first = 0
@@ -189,7 +194,7 @@ class TrajectoryPlanner:
         ):
             return False
 
-        self.plan(self._goal, self._remaining_waypoints)
+        self.plan(self._goal.position_m, self._remaining_waypoints)
         return True
 
     @staticmethod

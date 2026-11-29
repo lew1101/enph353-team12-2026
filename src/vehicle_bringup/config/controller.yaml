@@ -1,8 +1,6 @@
 flight_controller:
   ros__parameters:
     use_sim_time: true
-    team: "Team"
-    password: "NA"
     control_freq_hz: 50.0
     max_odom_age_s: 0.2
     settle_pos_tol_m: 0.12

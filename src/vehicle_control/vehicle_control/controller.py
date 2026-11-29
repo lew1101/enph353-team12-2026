@@ -78,6 +78,10 @@ class FlightController:
         return npq.from_rotation_vector(np.array([0.0, 0.0, self._desired_yaw_rad]))
 
     @property
+    def target_waypoint(self) -> Waypoint:
+        return self._pos_ref_model.target_waypoint
+
+    @property
     def holding(self) -> bool:
         return (
             self._segment_start_s is not None  #

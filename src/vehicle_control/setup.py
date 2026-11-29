@@ -23,7 +23,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "competition = vehicle_control.__main__:main",
+            "competition = vehicle_control.controller_node:main",
             "manual_flight = vehicle_control.manual_flight:main",
         ],
     },

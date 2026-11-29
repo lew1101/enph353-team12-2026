@@ -4,8 +4,11 @@ from enum import StrEnum, auto
 
 import numpy as np
 import quaternion as npq
+import rclpy
 from geometry_msgs.msg import Wrench
 from nav_msgs.msg import Odometry
+from rclpy.duration import Duration
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import (
@@ -15,6 +18,7 @@ from rclpy.qos import (
     ReliabilityPolicy,
     qos_profile_sensor_data,
 )
+from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
@@ -38,8 +42,6 @@ class OdometrySample:
 @dataclass(frozen=True, slots=True)
 class FlightControllerNodeConfig:
     controller_config: FlightControllerConfig
-    team: str
-    password: str
     control_freq_hz: float
     max_odom_age_s: float
     settle_pos_tol_m: float
@@ -49,13 +51,18 @@ class FlightControllerNodeConfig:
 
 class FlightState(StrEnum):
     WAITING_TO_START = auto()
+    READY = auto()
     TRACKING = auto()
-    INSPECTING = auto()
+    SETTLING = auto()
+    SETTLED = auto()
     FINAL_HOLD = auto()
     ABORTED = auto()
 
 
 class FlightControllerNode(Node):
+    SETTLE_DWELL_S = 0.4
+    SHUTDOWN_ACK_TIMEOUT_S = 0.2
+
     WRENCH_QOS = QoSProfile(
         history=HistoryPolicy.KEEP_LAST,
         depth=1,
@@ -63,14 +70,7 @@ class FlightControllerNode(Node):
         durability=DurabilityPolicy.VOLATILE,
     )
 
-    SCORE_QOS = QoSProfile(
-        history=HistoryPolicy.KEEP_LAST,
-        depth=10,
-        reliability=ReliabilityPolicy.RELIABLE,
-        durability=DurabilityPolicy.VOLATILE,
-    )
-
-    PAUSED_QOS = QoSProfile(
+    STATE_QOS = QoSProfile(
         history=HistoryPolicy.KEEP_LAST,
         depth=1,
         reliability=ReliabilityPolicy.RELIABLE,
@@ -117,8 +117,6 @@ class FlightControllerNode(Node):
                 att_ref_natural_freq_rad_s=self._declare_param_double("att_ref_natural_freq_rad_s"),
                 yaw_min_speed_m_s=self._declare_param_double("yaw_min_speed_m_s", default=0.0),
             ),
-            team=self._declare_param_str("team"),
-            password=self._declare_param_str("password"),
             control_freq_hz=self._declare_param_double("control_freq_hz"),
             max_odom_age_s=self._declare_param_double("max_odom_age_s"),
             settle_pos_tol_m=self._declare_param_double("settle_pos_tol_m"),
@@ -137,16 +135,19 @@ class FlightControllerNode(Node):
 
         # PUBLISHERS
         self._wrench_pub = self.create_publisher(Wrench, "vehicle/wrench_cmd", self.WRENCH_QOS)
-        self._score_pub = self.create_publisher(String, "score_tracker", self.SCORE_QOS)
-        self._state_pub = self.create_publisher(String, "~/state", self.PAUSED_QOS)
+        self._state_pub = self.create_publisher(String, "~/state", self.STATE_QOS)
+        self._waypoint_pub = self.create_publisher(String, "~/waypoint", self.STATE_QOS)
+
+        self._state_pub.publish(String(data=self._state.value))
+        self._waypoint_pub.publish(String(data=""))
 
         # SUBSCRIPTIONS
         self.create_subscription(
             Odometry, "odometry/filtered", self.on_odometry, qos_profile_sensor_data
         )
 
-        # RESUME SERVICE
-        self.create_service(Trigger, "~/step", self.on_resume)
+        # ADVANCE ROUTE SERVICE
+        self.create_service(Trigger, "~/advance_route", self.on_advance_route)
 
         # START CONTROL LOOP
         self.create_timer(1.0 / self._config.control_freq_hz, self.update)
@@ -230,16 +231,17 @@ class FlightControllerNode(Node):
 
         if not np.isfinite(q_norm) or q_norm <= Q_NORM_MIN:
             self.get_logger().warning(
-                "Ignoring odometry with an invalid orientation quaternion",
+                "ignoring odometry with an invalid orientation quaternion",
                 throttle_duration_sec=0.25,
             )
             return
+
         elif not all(
             np.isfinite(vector).all()  #
             for vector in (pos_world_m, vel_body_m_s, omega_body_rad_s)  #
         ):
             self.get_logger().warning(
-                "Ignoring odometry with an invalid position, velocity, and/or angular velocity reading.",
+                "ignoring odometry with an invalid position, velocity, and/or angular velocity reading.",
                 throttle_duration_sec=0.25,
             )
             return
@@ -258,27 +260,160 @@ class FlightControllerNode(Node):
             omega_body_rad_s,
         )
 
-    def on_resume(
+    def on_advance_route(
         self,
         _request: Trigger.Request,
         response: Trigger.Response,
     ) -> Trigger.Response:
-        assert self._controller is not None, "controller is not defined, cannot resume"
+        response.success = False
+        if self._state not in (FlightState.READY, FlightState.SETTLED):
+            response.message = f"cannot advance the route while {self._state.value}."
+            return response
 
-        response.success = self._controller.resume()
-        response.message = (
-            "Resuming trajectory." if response.success else "No held segment to resume."
-        )
+        odom = self._odom_sample
+        now_s = self.get_clock().now().nanoseconds * 1e-9
+        if odom is None or not self._odom_is_fresh(odom, now_s):
+            response.message = "waiting for fresh odometry."
+            return response
+
+        controller = self._controller
+        if self._state is FlightState.READY:
+            if self._wrench_pub.get_subscription_count() == 0:
+                response.message = "waiting for a wrench subscriber."
+                return response
+
+            controller = FlightController(
+                self._config.controller_config,
+                self._waypoints,
+                p_init=odom.position_world_m,
+                q_init=odom.q_world_body,
+            )
+            self._controller = controller
+            response.message = "starting trajectory."
+        else:
+            assert controller is not None
+
+            if not self._within_settle_tolerance(odom, controller):
+                response.message = "waiting for the drone to settle."
+                return response
+
+            if not controller.resume():
+                response.message = "no held segment to resume."
+                return response
+
+            response.message = "resuming trajectory."
+
+        self._settled_since_s = None
+        self._waypoint_pub.publish(String(data=controller.target_waypoint.name))
+        self._set_state(FlightState.TRACKING)
+
+        response.success = True
         return response
 
-    def update(self):
+    def _odom_is_fresh(self, odom: OdometrySample, now_s: float) -> bool:
+        age_s = now_s - odom.stamp_s
+        return 0.0 <= age_s <= self._config.max_odom_age_s
+
+    def _within_settle_tolerance(self, odom: OdometrySample, controller: FlightController) -> bool:
+        pos_err = controller.position_reference.pos_m - odom.position_world_m
+
+        pos_err_mag_m = float(np.linalg.norm(pos_err))
+        speed_m_s = float(np.linalg.norm(odom.velocity_world_m_s))
+
+        return (
+            pos_err_mag_m <= self._config.settle_pos_tol_m
+            and speed_m_s <= self._config.settle_speed_tol_m_s
+        )
+
+    def _update_hold_state(
+        self, now_s: float, odom: OdometrySample, controller: FlightController
+    ) -> None:
+        if self._state is FlightState.FINAL_HOLD:
+            return
+
+        if not controller.holding:
+            self._settled_since_s = None
+            self._set_state(FlightState.TRACKING)
+            return
+
+        if not self._within_settle_tolerance(odom, controller):
+            self._settled_since_s = None
+            self._set_state(FlightState.SETTLING)
+            return
+
+        if self._settled_since_s is None:
+            self._settled_since_s = now_s
+
+        settled_s = now_s - self._settled_since_s
+        if settled_s < self.SETTLE_DWELL_S:
+            self._set_state(FlightState.SETTLING)
+        elif controller.finished:
+            self._set_state(FlightState.FINAL_HOLD)
+        else:
+            self._set_state(FlightState.SETTLED)
+
+    def update(self) -> None:
+        if self._state is FlightState.ABORTED:
+            return
+
+        now_s = self.get_clock().now().nanoseconds * 1e-9
         odom = self._odom_sample
-        
-        if odom is None or self._state is FlightState
+        controller = self._controller
+        odom_is_fresh = odom is not None and self._odom_is_fresh(odom, now_s)
+
+        if controller is None:
+            if odom_is_fresh and self._wrench_pub.get_subscription_count() > 0:
+                self._set_state(FlightState.READY)
+            else:
+                self._set_state(FlightState.WAITING_TO_START)
+            return
+
+        clock_reversed = self._last_control_s is not None and now_s < self._last_control_s
+        if odom is None or not odom_is_fresh or clock_reversed:
+            self._wrench_pub.publish(Wrench())
+            self._set_state(FlightState.ABORTED)
+            self.get_logger().error("Flight aborted due to stale odometry or a clock reset.")
+            return
+
+        wrench = controller.command(
+            now_s,
+            odom.position_world_m,
+            odom.velocity_world_m_s,
+            odom.q_world_body,
+            odom.omega_body_rad_s,
+        )
+        self._last_control_s = now_s
+
+        msg = Wrench()
+        msg.force.x, msg.force.y, msg.force.z = wrench.force_N.tolist()
+        msg.torque.x, msg.torque.y, msg.torque.z = wrench.torque_Nm.tolist()
+        self._wrench_pub.publish(msg)
+
+        self._update_hold_state(now_s, odom, controller)
+
+    def stop(self) -> None:
+        if self._controller is not None:
+            self._wrench_pub.publish(Wrench())
+            self._wrench_pub.wait_for_all_acked(Duration(seconds=self.SHUTDOWN_ACK_TIMEOUT_S))
 
 
 def main():
-    pass
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    node = None
+
+    try:
+        node = FlightControllerNode()
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        if node is not None:
+            if rclpy.ok():
+                node.stop()
+
+            node.destroy_node()
+
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":
