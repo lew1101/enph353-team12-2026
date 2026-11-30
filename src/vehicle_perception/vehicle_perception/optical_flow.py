@@ -5,9 +5,8 @@ from numpy.typing import NDArray
 from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
 from rclpy.time import Time
-from rclpy.wait_for_message import wait_for_message
 from sensor_msgs.msg import CameraInfo, Image
 from std_msgs.msg import Header
 
@@ -52,29 +51,19 @@ class OpticalFlowNode(Node):
         self._prev_gray = None
         self._prev_stamp = None
 
-        info: CameraInfo | None
-
-        success, info = wait_for_message(
+        self._K: NDArray[np.float64] | None = None
+        self._camera_info_sub = self.create_subscription(
             CameraInfo,
-            self,
             "/optical_flow/camera_info",
-            qos_profile=qos_profile_sensor_data,
-            time_to_wait=-1,
+            self.on_camera_info,
+            qos_profile_sensor_data,
         )
-
-        if not success:
-            return
-
-        if info is None:
-            raise Exception("failed to get camera intrinsics")
-
-        self._K = np.asarray(info.k, dtype=np.float64).reshape(3, 3)
 
         self._image_feed_sub = self.create_subscription(
             Image,
             "optical_flow/image_raw",
             self.on_image_callback,
-            qos_profile_sensor_data,
+            QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT),
         )
 
         self._flow_pub = self.create_publisher(
@@ -83,7 +72,27 @@ class OpticalFlowNode(Node):
             qos_profile_sensor_data,
         )
 
+    def on_camera_info(self, msg: CameraInfo) -> None:
+        K = np.asarray(msg.k, dtype=np.float64).reshape(3, 3)
+        if not np.isfinite(K).all() or K[0, 0] <= 0.0 or K[1, 1] <= 0.0:
+            self.get_logger().warning(
+                "Waiting for valid optical-flow camera calibration.",
+                throttle_duration_sec=5.0,
+            )
+            return
+        if self._K is None or not np.array_equal(self._K, K):
+            self._K = K
+            self._prev_gray = None
+            self._prev_stamp = None
+            self.get_logger().info("Received optical-flow camera calibration.")
+
     def on_image_callback(self, msg: Image) -> None:
+        if self._K is None:
+            self.get_logger().warning(
+                "Waiting for /optical_flow/camera_info before processing images.",
+                throttle_duration_sec=5.0,
+            )
+            return
         try:
             gray = self._cv_bridge.imgmsg_to_cv2(msg, desired_encoding="mono8")
         except CvBridgeError as exc:
@@ -144,6 +153,9 @@ class OpticalFlowNode(Node):
         # just in case, make sure the right shape
         p0 = np.asarray(prev_points, dtype=np.float64).reshape(-1, 2)
         p1 = np.asarray(curr_points, dtype=np.float64).reshape(-1, 2)
+
+        if self._K is None:
+            return None
 
         fx = self._K[0, 0]
         fy = self._K[1, 1]
