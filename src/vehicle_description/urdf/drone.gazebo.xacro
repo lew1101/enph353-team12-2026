@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="optical_flow_rate_hz" default="30"/>
   <!-- Load the built-in IMU system with this robot, keeping the competition world unchanged.
        Use only one instance of this system in the simulation. -->
   <gazebo>
@@ -49,10 +50,11 @@
 
   <xacro:raw_camera name="optical_flow_camera" link="optical_flow_camera_link"
     optical_frame="optical_flow_camera_optical_frame" topic="/optical_flow/image_raw"
-    info_topic="/optical_flow/camera_info" width="640" height="480" fps="30" fov="90" near="0.005"/>
+    info_topic="/optical_flow/camera_info" width="640" height="480" fps="$(arg optical_flow_rate_hz)" fov="90" near="0.005"/>
+    
   <xacro:raw_camera name="front_camera" link="front_camera_link"
     optical_frame="front_camera_optical_frame" topic="/camera/image_raw"
-    info_topic="/camera/camera_info" width="720" height="480" fps="15" fov="60"/>
+    info_topic="/camera/camera_info" width="1080" height="720" fps="8" fov="60"/>
 
   <xacro:macro name="imu_axis_noise" params="stddev">
     <noise type="gaussian"><mean>0</mean><stddev>${stddev}</stddev></noise>
