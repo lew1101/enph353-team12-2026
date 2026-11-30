@@ -2,6 +2,7 @@
 import argparse
 import csv
 import math
+import signal
 import sys
 import time
 from dataclasses import dataclass
@@ -18,8 +19,6 @@ from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from scipy.spatial.transform import Rotation, Slerp
 from std_msgs.msg import Bool
-
-from vehicle_interfaces.msg import FilterUpdate
 
 FILTER_ERROR_STATES = (
     *(f"position_world_{axis}" for axis in "xyz"),
@@ -60,10 +59,18 @@ def pose_values(pose):
 
 
 def record(args):
+    from vehicle_interfaces.msg import FilterUpdate
+
     estimates = {topic: [] for topic in args.estimate_topic}
     truth = []
     filter_updates = []
     finish_deadline = math.inf
+    stop_requested = False
+
+    def on_signal(_signum, _frame):
+        nonlocal stop_requested
+        stop_requested = True
+
     sensors = {
         FilterUpdate.LIDAR: ("lidar", "m"),
         FilterUpdate.BAROMETER: ("barometer", "m"),
@@ -118,6 +125,9 @@ def record(args):
     if not transport.subscribe(Pose_V, topic, on_truth):
         raise ValueError(f"Could not subscribe to Gazebo topic {topic}.")
 
+    previous_handlers = {
+        signum: signal.signal(signum, on_signal) for signum in (signal.SIGINT, signal.SIGTERM)
+    }
     try:
         rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
         try:
@@ -148,7 +158,11 @@ def record(args):
 
                 deadline = time.monotonic() + args.duration if args.duration else math.inf
 
-                while (remaining := min(deadline, finish_deadline) - time.monotonic()) > 0:
+                while (
+                    not stop_requested
+                    and rclpy.ok()
+                    and (remaining := min(deadline, finish_deadline) - time.monotonic()) > 0
+                ):
                     rclpy.spin_once(node, timeout_sec=min(0.2, remaining))
 
             except (KeyboardInterrupt, ExternalShutdownException):
@@ -159,6 +173,8 @@ def record(args):
             rclpy.try_shutdown()
     finally:
         transport.unsubscribe(topic)
+        for signum, handler in previous_handlers.items():
+            signal.signal(signum, handler)
     return estimates, truth, filter_updates
 
 
@@ -563,14 +579,13 @@ def main():
         estimates, truth, filter_updates = record(args)
         save_capture(args.output / "filter_updates.csv", filter_updates, FILTER_UPDATE_COLUMNS)
 
-        if args.finish_topic:
-            pose_columns = ("stamp_ns", "x_m", "y_m", "z_m", "qx", "qy", "qz", "qw")
-            save_capture(args.output / "gazebo_truth.csv", truth, pose_columns)
+        pose_columns = ("stamp_ns", "x_m", "y_m", "z_m", "qx", "qy", "qz", "qw")
+        save_capture(args.output / "gazebo_truth.csv", truth, pose_columns)
 
-            for topic, samples in estimates.items():
-                output = args.output if len(estimates) == 1 else args.output / topic.strip("/")
-                velocity_columns = tuple(f"v{axis}_body_m_s" for axis in "xyz")
-                save_capture(output / "raw_odometry.csv", samples, pose_columns + velocity_columns)
+        for topic, samples in estimates.items():
+            output = args.output if len(estimates) == 1 else args.output / topic.strip("/")
+            velocity_columns = tuple(f"v{axis}_body_m_s" for axis in "xyz")
+            save_capture(output / "raw_odometry.csv", samples, pose_columns + velocity_columns)
 
         for topic, samples in estimates.items():
             output = args.output if len(estimates) == 1 else args.output / topic.strip("/")
