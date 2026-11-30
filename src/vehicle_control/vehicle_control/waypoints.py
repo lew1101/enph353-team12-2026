@@ -16,3 +16,4 @@ class Waypoint:
     mode: WaypointMode
     position_m: Vector3
     acceptance_radius_m: float = 0.0
+    hold_yaw_rad: float | None = None

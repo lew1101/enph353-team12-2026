@@ -70,12 +70,22 @@ class Phase:
     duration_s: float
 
     def sample(self, t):
-        assert 0 <= t <= self.duration_s
+        t = min(max(t, 0.0), self.duration_s)
 
         s = self.s0_m + self.v0_m_s * t + self.a_m_s2 / 2 * t**2
         v = self.v0_m_s + self.a_m_s2 * t
 
         return self.leg.sample(s, v, self.a_m_s2)
+
+    def mean_position(self, midpoint_s: float, width_s: float) -> Vector3:
+        midpoint = self.sample(midpoint_s)
+        if isinstance(self.leg, ArcLeg):
+            angular_speed_rad_s = self.v0_m_s / self.leg.radius_m
+            half_angle = 0.5 * angular_speed_rad_s * width_s
+            offset_s2 = (1.0 - np.sinc(half_angle / np.pi)) / angular_speed_rad_s**2
+        else:
+            offset_s2 = width_s**2 / 24.0
+        return midpoint.pos_m + offset_s2 * midpoint.accel_m_s2
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +97,9 @@ class TrajectoryPlannerConfig:
     gravity_mag: float
     trim_fraction: float = 0.45
     margin_fraction: float = 0.20
+    acceleration_blend_s: float = 0.0
+    arena_bounds_xy_m: tuple[float, ...] = ()
+    wall_margin_m: float = 0.0
 
 
 class TrajectoryPlanner:
@@ -108,6 +121,17 @@ class TrajectoryPlanner:
         if not (force_accel > 0.0 and np.isfinite(self._accel_max) and self._accel_max > 0.0):
             raise ValueError("effective acceleration limit must be finite and positive")
 
+        self._blend_s = config.acceleration_blend_s
+        self._bounds = config.arena_bounds_xy_m
+        self._wall_margin_m = config.wall_margin_m
+
+        if not np.isfinite(self._blend_s) or self._blend_s < 0:
+            raise ValueError("acceleration_blend_s must be finite and nonnegative")
+        if self._bounds and (len(self._bounds) != 4 or not np.all(np.isfinite(self._bounds))):
+            raise ValueError("arena_bounds_xy_m requires xmin, xmax, ymin, ymax")
+        if not np.isfinite(self._wall_margin_m) or self._wall_margin_m < 0:
+            raise ValueError("wall_margin_m must be finite and nonnegative")
+
         self._phases: list[Phase] = []
 
         self._remaining_waypoints: list[Waypoint] = []
@@ -121,18 +145,55 @@ class TrajectoryPlanner:
 
     @property
     def duration(self) -> float:
-        return self._ends[-1] if self._ends else 0.0
+        return self._ends[-1] + self._blend_s if self._ends else 0.0
 
     def __call__(self, elapsed_s: float):
         assert np.isfinite(elapsed_s) and elapsed_s >= 0
         assert self._goal is not None
         assert len(self._phases) == len(self._ends)
 
+        if not self._blend_s or not self._ends or elapsed_s >= self.duration:
+            return self._raw_reference(elapsed_s)
+
+        start_s = elapsed_s - self._blend_s
+        start = self._raw_reference(start_s)
+        end = self._raw_reference(elapsed_s)
+        integral = np.zeros(3)
+        cursor_s = start_s
+        if cursor_s < 0:
+            integral += -cursor_s * start.pos_m
+            cursor_s = 0.0
+
+        index = bisect_right(self._ends, cursor_s)
+        while index < len(self._ends) and cursor_s < elapsed_s:
+            stop_s = min(elapsed_s, self._ends[index])
+            width_s = stop_s - cursor_s
+            phase = self._phases[index]
+            phase_start_s = self._ends[index - 1] if index else 0.0
+            midpoint_s = 0.5 * (cursor_s + stop_s) - phase_start_s
+            integral += width_s * phase.mean_position(midpoint_s, width_s)
+            cursor_s = stop_s
+            index += 1
+
+        integral += (elapsed_s - cursor_s) * self._goal.position_m
+
+        return PositionReference(
+            integral / self._blend_s,
+            (end.pos_m - start.pos_m) / self._blend_s,
+            (end.vel_m_s - start.vel_m_s) / self._blend_s,
+        )
+
+    def _raw_reference(self, elapsed_s: float) -> PositionReference:
+        assert self._goal is not None
+        if elapsed_s < 0.0:
+            return PositionReference(self._phases[0].leg.origin_m, np.zeros(3), np.zeros(3))
         index = bisect_right(self._ends, elapsed_s)
+
         if index == len(self._ends):
             return PositionReference(self._goal.position_m, np.zeros(3), np.zeros(3))
 
         phase_start = self._ends[index - 1] if index != 0 else 0.0
+
         return self._phases[index].sample(elapsed_s - phase_start)
 
     def segment_finished(self, elapsed_s: float) -> bool:
@@ -163,6 +224,17 @@ class TrajectoryPlanner:
         first = 0
         while first < len(segment) and np.array_equal(segment[first].position_m, start_pos_m):
             first += 1
+
+        if self._bounds:
+            xmin, xmax, ymin, ymax = self._bounds
+
+            for waypoint in [Waypoint("start", WaypointMode.FLY_THROUGH, start_pos_m), *waypoints]:
+                x, y = waypoint.position_m[:2]
+
+                if min(x - xmin, xmax - x, y - ymin, ymax - y) < self._wall_margin_m:
+                    raise ValueError(f"{waypoint.name} violates the configured wall clearance")
+                if waypoint.mode == WaypointMode.END:
+                    break
 
         phases: list[Phase] = []
         if first < len(segment):
