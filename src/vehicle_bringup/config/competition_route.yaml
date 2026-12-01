@@ -14,8 +14,8 @@ flight_controller:
     arena_bounds_xy_m: [-6.0, 6.0, -2.75, 2.75]
     wall_margin_m: 0.22
     acceleration_blend_s: 0.20
-    speed_max_m_s: 0.85
-    accel_max_m_s2: 0.55
+    speed_max_m_s: 2.0
+    accel_max_m_s2: 0.65
     # Positions and headings use the Gazebo world frame.
     waypoint_order: [
       board_1, fir_west, fir_north, west_south_lane, west_ground_entry, pedestrian_bypass,

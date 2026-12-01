@@ -19,7 +19,7 @@ flight_controller:
     yaw_rate_limit_rad_s: 1.0471975511965976
 
     position_kp: [16.0, 16.0, 3.0]
-    position_ki: [0.0, 0.0, 0.0]
+    position_ki: [0.5, 0.5, 0.0]
     position_kd: [7.0, 7.0, 2.8]
     acceleration_limit_m_s2: 2.0
     attitude_kp: [0.06, 0.06, 0.12]
