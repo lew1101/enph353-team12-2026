@@ -47,6 +47,8 @@ class FlightControllerNodeConfig:
     controller_config: FlightControllerConfig
     control_freq_hz: float
     max_odom_age_s: float
+    startup_odom_stable_s: float
+    startup_odom_max_gap_s: float
     settle_pos_tol_m: float
     settle_speed_tol_m_s: float
     default_acceptance_radius_m: float
@@ -96,6 +98,8 @@ class FlightControllerNode(Node):
 
         self._state = FlightState.WAITING_TO_START
         self._last_control_s: float | None = None
+        self._startup_odom_since_s: float | None = None
+        self._startup_odom_stamp_s: float | None = None
         self._settled_since_s: float | None = None
 
         # PUBLISHERS
@@ -179,6 +183,10 @@ class FlightControllerNode(Node):
             ),
             control_freq_hz=self._declare_param_double("control_freq_hz"),
             max_odom_age_s=self._declare_param_double("max_odom_age_s"),
+            startup_odom_stable_s=self._declare_param_double("startup_odom_stable_s", default=2.0),
+            startup_odom_max_gap_s=self._declare_param_double(
+                "startup_odom_max_gap_s", default=0.1, minimum=0.001
+            ),
             settle_pos_tol_m=self._declare_param_double("settle_pos_tol_m"),
             settle_speed_tol_m_s=self._declare_param_double("settle_speed_tol_m_s"),
             default_acceptance_radius_m=default_acceptance_radius_m,
@@ -332,6 +340,10 @@ class FlightControllerNode(Node):
 
         controller = self._controller
         if self._state is FlightState.READY:
+            if not self._startup_odometry_is_stable(odom, now_s):
+                self._set_state(FlightState.WAITING_TO_START)
+                response.message = "waiting for a stable odometry stream."
+                return response
             if self._wrench_pub.get_subscription_count() == 0:
                 response.message = "waiting for a wrench subscriber."
                 return response
@@ -380,6 +392,26 @@ class FlightControllerNode(Node):
 
     def _odom_is_fresh(self, odom: OdometrySample, now_s: float) -> bool:
         return now_s - self._config.max_odom_age_s <= odom.stamp_s <= now_s + self.MAX_ODOM_LEAD_S
+
+    def _startup_odometry_is_stable(self, odom: OdometrySample | None, now_s: float) -> bool:
+        max_gap_s = self._config.startup_odom_max_gap_s
+        if odom is None or not self._odom_is_fresh(odom, now_s) or now_s > odom.stamp_s + max_gap_s:
+            self._startup_odom_since_s = None
+            self._startup_odom_stamp_s = None
+            return False
+
+        previous_stamp_s = self._startup_odom_stamp_s
+        since_s = self._startup_odom_since_s
+        if (
+            since_s is None
+            or previous_stamp_s is None
+            or now_s < since_s
+            or odom.stamp_s > previous_stamp_s + max_gap_s
+        ):
+            since_s = now_s
+            self._startup_odom_since_s = since_s
+        self._startup_odom_stamp_s = odom.stamp_s
+        return now_s >= since_s + self._config.startup_odom_stable_s
 
     def _within_settle_tolerance(self, odom: OdometrySample, controller: FlightController) -> bool:
         pos_err = controller.position_reference.pos_m - odom.position_world_m
@@ -441,7 +473,8 @@ class FlightControllerNode(Node):
         odom_is_fresh = odom is not None and self._odom_is_fresh(odom, now_s)
 
         if controller is None:
-            if odom_is_fresh and self._wrench_pub.get_subscription_count() > 0:
+            odom_is_stable = self._startup_odometry_is_stable(odom, now_s)
+            if odom_is_stable and self._wrench_pub.get_subscription_count() > 0:
                 self._set_state(FlightState.READY)
             else:
                 self._set_state(FlightState.WAITING_TO_START)
