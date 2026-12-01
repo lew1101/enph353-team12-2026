@@ -4,7 +4,8 @@
     "python.analysis.extraPaths": [
         "/opt/ros/jazzy/lib/python3.12/site-packages",
         "/opt/ros/jazzy/local/lib/python3.12/dist-packages",
-        "./install/vehicle_interfaces/lib/python3.12/site-packages"
+        "./install/vehicle_interfaces/lib/python3.12/site-packages",
+        "./src/vehicle_*"
     ],
     "C_Cpp.intelliSenseEngine": "disabled",
     "clangd.arguments": [

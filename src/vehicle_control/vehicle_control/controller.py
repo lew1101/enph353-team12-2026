@@ -1,6 +1,6 @@
 import itertools
 from dataclasses import dataclass
-from math import atan2, hypot
+from math import atan2, hypot, radians
 
 import numpy as np
 import quaternion as npq
@@ -13,6 +13,8 @@ from .reference_models.trajectory_planner import (
 )
 from .types import Vector3
 from .waypoints import Waypoint, WaypointMode
+
+DEFAULT_YAW_RATE_LIMIT_RAD_S = radians(60.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +34,8 @@ class FlightControllerConfig:
     att_pid_config: Vector3PIDConfig
     att_ref_natural_freq_rad_s: float
     yaw_min_speed_m_s: float
+    yaw_rate_limit_rad_s: float = DEFAULT_YAW_RATE_LIMIT_RAD_S
+    inertia_body_kg_m2: Vector3 | None = None
 
 
 class FlightController:
@@ -43,6 +47,9 @@ class FlightController:
         q_init: npq.quaternion,
     ):
         self._mass_kg = config.mass_kg
+        self._inertia_body_kg_m2 = (
+            np.zeros(3) if config.inertia_body_kg_m2 is None else config.inertia_body_kg_m2
+        )
         self._gravity_world_m_s2 = np.array([0.0, 0.0, -config.gravity_m_s2])
         self._yaw_min_speed_m_s = config.yaw_min_speed_m_s
 
@@ -55,6 +62,7 @@ class FlightController:
         self._att_ref_model = AttitudeReferenceModel(
             config.att_ref_natural_freq_rad_s,
             self._yaw_target(),
+            rate_limit_rad_s=config.yaw_rate_limit_rad_s,
         )
 
         self._pos_ref_model = TrajectoryPlanner(config.pos_ref_model_config)
@@ -138,7 +146,11 @@ class FlightController:
         force_body_N = npq.as_rotation_matrix(q_body_world) @ force_world_N
 
         vx_m_s, vy_m_s = ref.vel_m_s[:2]
-        if hypot(vx_m_s, vy_m_s) > self._yaw_min_speed_m_s:
+        hold_yaw_rad = self.target_waypoint.hold_yaw_rad
+        moving_horizontally = hypot(vx_m_s, vy_m_s) > self._yaw_min_speed_m_s
+        if hold_yaw_rad is not None and (moving_horizontally or self.holding):
+            self._desired_yaw_rad = hold_yaw_rad
+        elif moving_horizontally:
             self._desired_yaw_rad = atan2(vy_m_s, vx_m_s)
 
         self._att_ref_model.q_cmd = self._yaw_target()
@@ -151,7 +163,17 @@ class FlightController:
         att_err_body_rad = npq.as_rotation_vector(q_body_ref)
         rotation_body_ref = npq.as_rotation_matrix(q_body_ref)
 
-        rate_error_body_rad_s = rotation_body_ref @ att_ref.omega - omega_body_rad_s
-        torque_body_Nm = self._att_pid(att_err_body_rad, rate_error_body_rad_s, dt_s)
+        desired_rate_body_rad_s = rotation_body_ref @ att_ref.omega
+        rate_error_body_rad_s = desired_rate_body_rad_s - omega_body_rad_s
+        desired_accel_body_rad_s2 = rotation_body_ref @ att_ref.alpha - np.cross(
+            omega_body_rad_s, desired_rate_body_rad_s
+        )
+        angular_momentum_body = self._inertia_body_kg_m2 * omega_body_rad_s
+        torque_ff_body_Nm = self._inertia_body_kg_m2 * desired_accel_body_rad_s2 + np.cross(
+            omega_body_rad_s, angular_momentum_body
+        )
+        torque_body_Nm = self._att_pid(
+            att_err_body_rad, rate_error_body_rad_s, dt_s, feedforward=torque_ff_body_Nm
+        )
 
         return FlightControllerWrench(force_body_N, torque_body_Nm)

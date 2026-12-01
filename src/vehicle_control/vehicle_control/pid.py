@@ -41,14 +41,23 @@ class Vector3PID:
             previous = err if self._previous_error is None else self._previous_error
             increment = 0.5 * dt_s * self._ki * (previous + err)
 
-            output = base_output + self._integral_output
-            lower = np.minimum(0.0, -self._output_limit - output)
-            upper = np.maximum(0.0, self._output_limit - output)
-            self._integral_output = np.clip(
-                self._integral_output + np.clip(increment, lower, upper),
-                -self._integral_limit,
-                self._integral_limit,
+            candidate = np.clip(
+                self._integral_output + increment, -self._integral_limit, self._integral_limit
             )
+            increment = candidate - self._integral_output
+            current = base_output + self._integral_output
+            radius = max(self._output_limit, np.linalg.norm(current))
+            if np.linalg.norm(current + increment) > radius:
+                along = float(current @ increment)
+                step_squared = float(increment @ increment)
+                headroom = max(0.0, radius**2 - float(current @ current))
+                fraction = (np.sqrt(along**2 + step_squared * headroom) - along) / step_squared
+                increment *= np.clip(fraction, 0.0, 1.0)
+            self._integral_output += increment
 
         self._previous_error = err.copy()
-        return np.clip(base_output + self._integral_output, -self._output_limit, self._output_limit)
+        output = base_output + self._integral_output
+        magnitude = np.linalg.norm(output)
+        if magnitude > self._output_limit:
+            output *= self._output_limit / magnitude
+        return output

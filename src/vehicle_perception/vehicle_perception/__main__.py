@@ -7,14 +7,16 @@ from .optical_flow import OpticalFlowNode
 def main():
     rclpy.init()
 
-    of_node = OpticalFlowNode()
+    of_node = None
 
     try:
+        of_node = OpticalFlowNode()
         rclpy.spin(of_node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        of_node.destroy_node()
+        if of_node is not None:
+            of_node.destroy_node()
 
         if rclpy.ok():
             rclpy.shutdown()

@@ -1,5 +1,3 @@
-"""Add drone settings and sensors around the original competition launch."""
-
 from launch import LaunchDescription
 from launch.actions import (
     AppendEnvironmentVariable,
@@ -8,12 +6,16 @@ from launch.actions import (
     IncludeLaunchDescription,
     OpaqueFunction,
 )
-from launch.conditions import UnlessCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackagePrefix, FindPackageShare
+
+CLUE_BANNER_TEMPLATE = PathJoinSubstitution(
+    [FindPackageShare("world_pkg"), "world", "clueboard_scripts", "clue_banner.png"]
+)
 
 
 def simulation_nodes(context, competition_share, robot_file):
@@ -102,10 +104,15 @@ def simulation_nodes(context, competition_share, robot_file):
 
 def flight_nodes(context, bringup_share):
     manual = LaunchConfiguration("flight_mode").perform(context) == "manual"
-    eskf_params = [PathJoinSubstitution([bringup_share, "config", "eskf.yaml"])]
+    route_params = PathJoinSubstitution([bringup_share, "config", "competition_route.yaml"])
+    eskf_params: list[PathJoinSubstitution | dict[str, bool]] = [
+        PathJoinSubstitution([bringup_share, "config", "eskf.yaml"])
+    ]
     if manual:
         eskf_params.append({"publish_delayed_odometry": True})
-    nodes = [
+    else:
+        eskf_params.append(route_params)
+    nodes: list[ExecuteProcess] = [
         Node(
             package="vehicle_localization",
             executable="ins_node",
@@ -115,14 +122,26 @@ def flight_nodes(context, bringup_share):
         )
     ]
     if not manual:
-        nodes.append(
-            Node(
-                package="vehicle_control",
-                executable="competition",
-                name="flight_controller",
-                output="screen",
-                parameters=[PathJoinSubstitution([bringup_share, "config", "controller.yaml"])],
-            )
+        nodes.extend(
+            [
+                Node(
+                    package="vehicle_control",
+                    executable="competition",
+                    name="flight_controller",
+                    output="screen",
+                    parameters=[
+                        PathJoinSubstitution([bringup_share, "config", "controller.yaml"]),
+                        route_params,
+                    ],
+                ),
+                Node(
+                    package="vehicle_mission",
+                    executable="mission_node",
+                    name="mission_node",
+                    output="screen",
+                    parameters=[PathJoinSubstitution([bringup_share, "config", "mission.yaml"])],
+                ),
+            ]
         )
         return nodes
 
@@ -186,6 +205,12 @@ def generate_launch_description():
                 description="Run Gazebo without GUI windows.",
             ),
             DeclareLaunchArgument(
+                "rectify_boards",
+                default_value="true",
+                choices=["true", "false"],
+                description="Serve upright front-camera board crops on /vision/crop_board.",
+            ),
+            DeclareLaunchArgument(
                 "manual_route",
                 default_value=PathJoinSubstitution(
                     [bringup_share, "config", "manual_flight_low.yaml"]
@@ -241,6 +266,13 @@ def generate_launch_description():
                 parameters=[bridge_params],
             ),
             Node(
+                package="ros_gz_bridge",
+                executable="parameter_bridge",
+                name="drone_camera_bridge",
+                output="screen",
+                parameters=[bridge_params],
+            ),
+            Node(
                 package="rqt_gui",
                 executable="rqt_gui",
                 condition=UnlessCondition(LaunchConfiguration("headless")),
@@ -262,6 +294,13 @@ def generate_launch_description():
                 name="optical_flow_node",
                 output="screen",
                 parameters=[PathJoinSubstitution([bringup_share, "config", "optical_flow.yaml"])],
+            ),
+            Node(
+                package="vehicle_vision",
+                executable="board_rectifier",
+                condition=IfCondition(LaunchConfiguration("rectify_boards")),
+                parameters=[{"template_path": CLUE_BANNER_TEMPLATE}],
+                output="screen",
             ),
             OpaqueFunction(function=flight_nodes, args=[bringup_share]),
         ]

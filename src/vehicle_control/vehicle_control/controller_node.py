@@ -1,6 +1,9 @@
 import sys
+from bisect import bisect_right
 from dataclasses import dataclass
 from enum import StrEnum, auto
+from math import atan2, pi, radians, remainder, tau
+from operator import attrgetter
 
 import numpy as np
 import quaternion as npq
@@ -22,7 +25,7 @@ from rclpy.signals import SignalHandlerOptions
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
-from .controller import FlightController, FlightControllerConfig
+from .controller import DEFAULT_YAW_RATE_LIMIT_RAD_S, FlightController, FlightControllerConfig
 from .pid import Vector3PIDConfig
 from .reference_models.attitude_ref_model import Q_NORM_MIN
 from .reference_models.trajectory_planner import TrajectoryPlannerConfig
@@ -60,7 +63,10 @@ class FlightState(StrEnum):
 
 
 class FlightControllerNode(Node):
+    MAX_ODOM_LEAD_S = 0.02
+    MAX_PENDING_ODOMETRY = 128
     SETTLE_DWELL_S = 0.4
+    SETTLE_YAW_TOL_RAD = radians(6.0)
     SHUTDOWN_ACK_TIMEOUT_S = 0.2
 
     WRENCH_QOS = QoSProfile(
@@ -85,6 +91,7 @@ class FlightControllerNode(Node):
         self._waypoints = self._load_waypoints(self._config.default_acceptance_radius_m)
 
         self._odom_sample: OdometrySample | None = None
+        self._pending_odometry: list[OdometrySample] = []
         self._controller: FlightController | None = None
 
         self._state = FlightState.WAITING_TO_START
@@ -118,6 +125,15 @@ class FlightControllerNode(Node):
             "default_acceptance_radius_m", default=0.0
         )
 
+        inertia = self.declare_parameter("inertia_body_kg_m2", Parameter.Type.DOUBLE_ARRAY).value
+        inertia_body_kg_m2 = None if inertia is None else np.asarray(inertia, dtype=float)
+        if inertia_body_kg_m2 is not None and (
+            inertia_body_kg_m2.shape != (3,)
+            or not np.isfinite(inertia_body_kg_m2).all()
+            or not np.all(inertia_body_kg_m2 > 0.0)
+        ):
+            raise ValueError("inertia_body_kg_m2 requires three finite, positive moments")
+
         return FlightControllerNodeConfig(
             controller_config=FlightControllerConfig(
                 mass_kg=mass_kg,
@@ -130,6 +146,16 @@ class FlightControllerNode(Node):
                     gravity_mag=gravity_m_s2,
                     trim_fraction=self._declare_param_double("trim_fraction", default=0.45),
                     margin_fraction=self._declare_param_double("margin_fraction", default=0.20),
+                    acceleration_blend_s=self._declare_param_double(
+                        "acceleration_blend_s", default=0.0
+                    ),
+                    arena_bounds_xy_m=tuple(
+                        self.declare_parameter(
+                            "arena_bounds_xy_m", Parameter.Type.DOUBLE_ARRAY
+                        ).value
+                        or ()
+                    ),
+                    wall_margin_m=self._declare_param_double("wall_margin_m", default=0.0),
                 ),
                 pos_pid_config=Vector3PIDConfig(
                     kp=self._declare_param_vector3("position_kp"),
@@ -137,6 +163,7 @@ class FlightControllerNode(Node):
                     kd=self._declare_param_vector3("position_kd"),
                     output_limit=self._declare_param_double("acceleration_limit_m_s2"),
                 ),
+                inertia_body_kg_m2=inertia_body_kg_m2,
                 att_pid_config=Vector3PIDConfig(
                     kp=self._declare_param_vector3("attitude_kp"),
                     ki=self._declare_param_vector3("attitude_ki"),
@@ -146,6 +173,9 @@ class FlightControllerNode(Node):
                 ),
                 att_ref_natural_freq_rad_s=self._declare_param_double("att_ref_natural_freq_rad_s"),
                 yaw_min_speed_m_s=self._declare_param_double("yaw_min_speed_m_s", default=0.0),
+                yaw_rate_limit_rad_s=self._declare_param_double(
+                    "yaw_rate_limit_rad_s", default=DEFAULT_YAW_RATE_LIMIT_RAD_S
+                ),
             ),
             control_freq_hz=self._declare_param_double("control_freq_hz"),
             max_odom_age_s=self._declare_param_double("max_odom_age_s"),
@@ -197,6 +227,12 @@ class FlightControllerNode(Node):
         waypoints: list[Waypoint] = []
         for name in names:
             prefix = f"waypoints.{name}"
+            hold_yaw_rad: float | None = self.declare_parameter(
+                f"{prefix}.hold_yaw_rad", Parameter.Type.DOUBLE
+            ).value
+            assert hold_yaw_rad is None or -pi <= hold_yaw_rad <= pi, (
+                f"{prefix}.hold_yaw_rad must be in [-pi, pi]."
+            )
             waypoints.append(
                 Waypoint(
                     name,
@@ -205,6 +241,7 @@ class FlightControllerNode(Node):
                     acceptance_radius_m=self._declare_param_double(
                         f"{prefix}.acceptance_radius_m", default=default_acceptance_radius_m
                     ),
+                    hold_yaw_rad=hold_yaw_rad,
                 )
             )
 
@@ -254,13 +291,27 @@ class FlightControllerNode(Node):
         stamp = msg.header.stamp
         stamp_s = stamp.sec + stamp.nanosec * 1e-9
 
-        self._odom_sample = OdometrySample(
+        sample = OdometrySample(
             stamp_s,
             pos_world_m,
             q_world_body,
             vel_world_m_s,
             omega_body_rad_s,
         )
+        now_s = self.get_clock().now().nanoseconds * 1e-9
+        self._promote_pending_odometry(now_s)
+        if self._odom_sample is not None and stamp_s <= self._odom_sample.stamp_s:
+            return
+        if stamp_s <= now_s + self.MAX_ODOM_LEAD_S:
+            self._odom_sample = sample
+            return
+
+        index = bisect_right(self._pending_odometry, stamp_s, key=attrgetter("stamp_s"))
+        if index and self._pending_odometry[index - 1].stamp_s == stamp_s:
+            return
+        self._pending_odometry.insert(index, sample)
+        if len(self._pending_odometry) > self.MAX_PENDING_ODOMETRY:
+            self._pending_odometry.pop()
 
     def on_advance_route(
         self,
@@ -272,8 +323,9 @@ class FlightControllerNode(Node):
             response.message = f"cannot advance the route while {self._state.value}."
             return response
 
-        odom = self._odom_sample
         now_s = self.get_clock().now().nanoseconds * 1e-9
+        self._promote_pending_odometry(now_s)
+        odom = self._odom_sample
         if odom is None or not self._odom_is_fresh(odom, now_s):
             response.message = "waiting for fresh odometry."
             return response
@@ -284,12 +336,18 @@ class FlightControllerNode(Node):
                 response.message = "waiting for a wrench subscriber."
                 return response
 
-            controller = FlightController(
-                self._config.controller_config,
-                self._waypoints,
-                p_init=odom.position_world_m,
-                q_init=odom.q_world_body,
-            )
+            try:
+                controller = FlightController(
+                    self._config.controller_config,
+                    self._waypoints,
+                    p_init=odom.position_world_m,
+                    q_init=odom.q_world_body,
+                )
+            except ValueError as error:
+                response.message = f"Invalid trajectory: {error}"
+                self.get_logger().error(response.message)
+                self._set_state(FlightState.ABORTED)
+                return response
             self._controller = controller
             response.message = "starting trajectory."
         else:
@@ -312,9 +370,16 @@ class FlightControllerNode(Node):
         response.success = True
         return response
 
+    def _promote_pending_odometry(self, now_s: float) -> None:
+        count = bisect_right(
+            self._pending_odometry, now_s + self.MAX_ODOM_LEAD_S, key=attrgetter("stamp_s")
+        )
+        if count:
+            self._odom_sample = self._pending_odometry[count - 1]
+            del self._pending_odometry[:count]
+
     def _odom_is_fresh(self, odom: OdometrySample, now_s: float) -> bool:
-        age_s = now_s - odom.stamp_s
-        return 0.0 <= age_s <= self._config.max_odom_age_s
+        return now_s - self._config.max_odom_age_s <= odom.stamp_s <= now_s + self.MAX_ODOM_LEAD_S
 
     def _within_settle_tolerance(self, odom: OdometrySample, controller: FlightController) -> bool:
         pos_err = controller.position_reference.pos_m - odom.position_world_m
@@ -322,10 +387,21 @@ class FlightControllerNode(Node):
         pos_err_mag_m = float(np.linalg.norm(pos_err))
         speed_m_s = float(np.linalg.norm(odom.velocity_world_m_s))
 
-        return (
+        position_settled = (
             pos_err_mag_m <= self._config.settle_pos_tol_m
             and speed_m_s <= self._config.settle_speed_tol_m_s
         )
+        if not position_settled:
+            return False
+
+        hold_yaw_rad = controller.target_waypoint.hold_yaw_rad
+        if hold_yaw_rad is None:
+            return True
+
+        rotation_world_body = npq.as_rotation_matrix(odom.q_world_body)
+        yaw_world_rad = atan2(rotation_world_body[1, 0], rotation_world_body[0, 0])
+        yaw_error_rad = abs(remainder(hold_yaw_rad - yaw_world_rad, tau))
+        return yaw_error_rad <= self.SETTLE_YAW_TOL_RAD
 
     def _update_hold_state(
         self, now_s: float, odom: OdometrySample, controller: FlightController
@@ -359,6 +435,7 @@ class FlightControllerNode(Node):
             return
 
         now_s = self.get_clock().now().nanoseconds * 1e-9
+        self._promote_pending_odometry(now_s)
         odom = self._odom_sample
         controller = self._controller
         odom_is_fresh = odom is not None and self._odom_is_fresh(odom, now_s)
@@ -370,11 +447,35 @@ class FlightControllerNode(Node):
                 self._set_state(FlightState.WAITING_TO_START)
             return
 
-        clock_reversed = self._last_control_s is not None and now_s < self._last_control_s
+        last_control_s = self._last_control_s
+        clock_reversed = last_control_s is not None and now_s < last_control_s
         if odom is None or not odom_is_fresh or clock_reversed:
             self._wrench_pub.publish(Wrench())
             self._set_state(FlightState.ABORTED)
-            self.get_logger().error("Flight aborted due to stale odometry or a clock reset.")
+            if clock_reversed:
+                reason = (
+                    f"simulation clock moved backward from {last_control_s:.3f} s to {now_s:.3f} s"
+                )
+            elif odom is None:
+                reason = "odometry is unavailable"
+            else:
+                odom_age_s = now_s - odom.stamp_s
+                if odom_age_s < 0.0:
+                    reason = (
+                        f"odometry is {-odom_age_s:.3f} s ahead of the simulation clock "
+                        f"(limit {self.MAX_ODOM_LEAD_S:.3f} s)"
+                    )
+                else:
+                    reason = (
+                        f"odometry is {odom_age_s:.3f} s old "
+                        f"(limit {self._config.max_odom_age_s:.3f} s)"
+                    )
+            if odom is not None:
+                reason += f" (clock {now_s:.6f} s, odometry stamp {odom.stamp_s:.6f} s)"
+            if self._pending_odometry:
+                pending = self._pending_odometry[0]
+                reason += f" (pending odometry stamp {pending.stamp_s:.6f} s)"
+            self.get_logger().error(f"Flight aborted because {reason}.")
             return
 
         wrench = controller.command(
