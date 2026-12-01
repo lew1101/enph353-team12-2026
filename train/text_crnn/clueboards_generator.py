@@ -109,11 +109,11 @@ def build_clueboard_augment(height: int, width: int) -> v2.Compose:
                 [
                     v2.RandomRotation(degrees=3.5, interpolation=InterpolationMode.BILINEAR),
                 ],
-                p=0.50,
+                p=0.7,
             ),
             v2.RandomPerspective(
                 distortion_scale=0.035,
-                p=0.65,
+                p=0.75,
                 interpolation=InterpolationMode.BILINEAR,
             ),
             v2.CenterCrop((height, width)),
