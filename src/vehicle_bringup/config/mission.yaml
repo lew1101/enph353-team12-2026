@@ -4,5 +4,6 @@ mission_node:
     team: "practice"
     password: "placeholder"
     inspection_timeout_s: 10.0
+    crop_retry_period_s: 0.35
     advance_retry_period_s: 0.25
     score_stop_delay_s: 0.2

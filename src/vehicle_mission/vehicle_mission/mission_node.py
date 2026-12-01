@@ -12,9 +12,12 @@ from rclpy.parameter import Parameter
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
 from rclpy.task import Future
+from sensor_msgs.msg import Image
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from vehicle_control.controller_node import FlightState
+
+from vehicle_interfaces.srv import CropBoard
 
 SCORED_CLUE_COUNT = 8
 TIMER_START_ID = 0
@@ -35,6 +38,7 @@ class MissionNodeConfig:
     team: str
     password: str
     inspection_timeout_s: float
+    crop_retry_period_s: float
     clue_id_map: dict[str, int]
     advance_retry_period_s: float
     score_stop_delay_s: float
@@ -64,6 +68,9 @@ class MissionNode(Node):
             team=self._declare_param_str("team"),
             password=self._declare_param_str("password"),
             inspection_timeout_s=self._declare_param_double("inspection_timeout_s"),
+            crop_retry_period_s=self._declare_param_double(
+                "crop_retry_period_s", default=0.35, minimum=0.01
+            ),
             clue_id_map=self._load_clue_id_map(),
             advance_retry_period_s=self._declare_param_double(
                 "advance_retry_period_s", default=0.25
@@ -76,10 +83,12 @@ class MissionNode(Node):
 
         self._segment_tracking_seen = False
         self._advance_request: Future | None = None
+        self._crop_request: Future | None = None
         self._score_started = False
 
         self._state_pub = self.create_publisher(String, "~/state", self.MISSION_STATE_QOS)
         self._score_pub = self.create_publisher(String, "score_tracker", 10)
+        self._board_crop_pub = self.create_publisher(Image, "vision/board_crop", 1)
 
         self.create_subscription(
             String, "flight_controller/state", self._on_flight_state, self.FLIGHT_STATE_QOS
@@ -89,9 +98,13 @@ class MissionNode(Node):
         self._state_pub.publish(String(data=self._mission_state.value))
 
         self._advance_client = self.create_client(Trigger, "flight_controller/advance_route")
+        self._crop_client = self.create_client(CropBoard, "vision/crop_board")
 
         self._inspection_timer = self.create_timer(
             self._config.inspection_timeout_s, self._on_inspection_timeout, autostart=False
+        )
+        self._crop_retry_timer = self.create_timer(
+            self._config.crop_retry_period_s, self._try_crop_board, autostart=False
         )
 
         self._advance_retry_timer = self.create_timer(
@@ -256,6 +269,46 @@ class MissionNode(Node):
         if settled or self._flight_state is FlightState.FINAL_HOLD:
             self._set_state(MissionState.INSPECTING)
             self._inspection_timer.reset()
+            self._crop_retry_timer.reset()
+
+    def _try_crop_board(self) -> None:
+        if self._mission_state is not MissionState.INSPECTING or self._crop_request is not None:
+            return
+        if not self._crop_client.service_is_ready():
+            self.get_logger().warning(
+                "Board crop service is unavailable.", throttle_duration_sec=2.0
+            )
+            return
+        self._crop_request = self._crop_client.call_async(CropBoard.Request())
+        self._crop_request.add_done_callback(self._on_crop_response)
+
+    def _on_crop_response(self, future: Future) -> None:
+        if self._crop_request is not future:
+            return
+
+        self._crop_request = None
+        try:
+            response = future.result()
+        except Exception as error:
+            self.get_logger().warning(
+                f"Board crop request failed: {error}", throttle_duration_sec=2.0
+            )
+            return
+
+        if response.success:
+            self._board_crop_pub.publish(response.image)
+            self.get_logger().info("Published a board crop.")
+            self._finish_inspection(clue_submitted=False)
+        else:
+            self.get_logger().warning(
+                f"Board crop failed: {response.message}", throttle_duration_sec=2.0
+            )
+
+    def _cancel_crop_request(self) -> None:
+        self._crop_retry_timer.cancel()
+        if self._crop_request is not None:
+            request, self._crop_request = self._crop_request, None
+            request.cancel()
 
     def _on_clue_result(self, msg: String) -> None:
         if self._mission_state is not MissionState.INSPECTING:
@@ -272,11 +325,12 @@ class MissionNode(Node):
 
     def _on_inspection_timeout(self) -> None:
         if self._mission_state is MissionState.INSPECTING:
-            self.get_logger().warning("Timed out waiting for a clue result.")
+            self.get_logger().warning("Timed out waiting for a board crop or clue result.")
             self._finish_inspection(clue_submitted=False)
 
     def _finish_inspection(self, *, clue_submitted: bool) -> None:
         self._inspection_timer.cancel()
+        self._cancel_crop_request()
         self._set_state(MissionState.ADVANCING)
 
         if self._flight_state is FlightState.FINAL_HOLD:
@@ -289,6 +343,7 @@ class MissionNode(Node):
 
     def stop(self) -> None:
         self._inspection_timer.cancel()
+        self._cancel_crop_request()
         self._advance_retry_timer.cancel()
         self._score_stop_timer.cancel()
 
