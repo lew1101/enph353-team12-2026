@@ -26,9 +26,9 @@ flight_controller:
     ]
     waypoints:
       board_1:
-        position_m: [-5.5, -2.5, 0.12]
+        position_m: [-5.51, -2.2, 0.135]
         mode: stop_and_hold
-        hold_yaw_rad: 1.9167
+        hold_yaw_rad: 2.0626
       fir_west:
         position_m: [-5.32, -1.48, 0.27]
         mode: fly_through
@@ -54,17 +54,17 @@ flight_controller:
         mode: fly_through
         acceptance_radius_m: 0.10
       board_2:
-        position_m: [-5.32, 0.49, 0.17]
+        position_m: [-5.40, 0.37, 0.15]
         mode: stop_and_hold
-        hold_yaw_rad: 1.3879
+        hold_yaw_rad: 1.33
       grove_south:
         position_m: [-4.62, 0.57, 0.35]
         mode: fly_through
         acceptance_radius_m: 0.19
       board_3:
-        position_m: [-4.70, 1.47, 0.19]
+        position_m: [-4.7, 1.47, 0.15]
         mode: stop_and_hold
-        hold_yaw_rad: 0.2793
+        hold_yaw_rad: 0.2783
       grove_exit:
         position_m: [-3.98, 0.75, 0.23]
         mode: fly_through
@@ -82,9 +82,9 @@ flight_controller:
         mode: fly_through
         acceptance_radius_m: 0.13
       board_4:
-        position_m: [-0.40, 1.14, 0.18]
+        position_m: [-0.53, 1.24, 0.125]
         mode: stop_and_hold
-        hold_yaw_rad: -2.0944
+        hold_yaw_rad: -1.8844
       forest_return:
         position_m: [-0.44, -0.30, 0.23]
         mode: fly_through
@@ -110,9 +110,9 @@ flight_controller:
         mode: fly_through
         acceptance_radius_m: 0.10
       board_6:
-        position_m: [2.47, -1.55, 0.17]
+        position_m: [2.20, -1.50, 0.14]
         mode: stop_and_hold
-        hold_yaw_rad: -0.2269
+        hold_yaw_rad: -0.07
       basin_south:
         position_m: [3.63, -1.27, 0.25]
         mode: fly_through
@@ -126,9 +126,9 @@ flight_controller:
         mode: fly_through
         acceptance_radius_m: 0.13
       board_7:
-        position_m: [4.17, 1.62, 0.16]
+        position_m: [4.42, 1.77, 0.135]
         mode: stop_and_hold
-        hold_yaw_rad: 2.5307
+        hold_yaw_rad: 2.99
       east_ridge_approach:
         position_m: [4.07, 1.06, 0.43]
         mode: fly_through
@@ -138,10 +138,10 @@ flight_controller:
         mode: fly_through
         acceptance_radius_m: 0.04
       ridge_crossing:
-        position_m: [1.95, 1.00, 2.48]
+        position_m: [1.55, 1.18, 2.48]
         mode: fly_through
         acceptance_radius_m: 0.04
       board_8:
-        position_m: [1.95, 1.00, 2.08]
+        position_m: [1.55, 1.18, 2.0]
         mode: stop_and_hold
-        hold_yaw_rad: 2.9534
+        hold_yaw_rad: 3.1108
