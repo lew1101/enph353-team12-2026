@@ -1,11 +1,8 @@
-import csv
-import itertools
 from dataclasses import dataclass
 from enum import StrEnum, auto
 
 import numpy as np
 import rclpy
-from ament_index_python.packages import get_package_share_path
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -20,6 +17,8 @@ from vehicle_control.controller_node import FlightState
 from vehicle_interfaces.srv import CropBoard
 
 SCORED_CLUE_COUNT = 8
+MAX_CLUE_LENGTH = 12
+ROUND_DURATION_S = 240.0
 TIMER_START_ID = 0
 TIMER_STOP_ID = -1
 TIMER_PLACEHOLDER = "NA"
@@ -39,7 +38,7 @@ class MissionNodeConfig:
     password: str
     inspection_timeout_s: float
     crop_retry_period_s: float
-    clue_id_map: dict[str, int]
+    clue_ids: tuple[int, ...]
     advance_retry_period_s: float
     score_stop_delay_s: float
 
@@ -71,7 +70,7 @@ class MissionNode(Node):
             crop_retry_period_s=self._declare_param_double(
                 "crop_retry_period_s", default=0.35, minimum=0.01
             ),
-            clue_id_map=self._load_clue_id_map(),
+            clue_ids=self._declare_clue_ids(),
             advance_retry_period_s=self._declare_param_double(
                 "advance_retry_period_s", default=0.25
             ),
@@ -84,6 +83,8 @@ class MissionNode(Node):
         self._segment_tracking_seen = False
         self._advance_request: Future | None = None
         self._crop_request: Future | None = None
+        self._inspection_index = -1
+        self._awaiting_clue_result = False
         self._score_started = False
 
         self._state_pub = self.create_publisher(String, "~/state", self.MISSION_STATE_QOS)
@@ -93,7 +94,9 @@ class MissionNode(Node):
         self.create_subscription(
             String, "flight_controller/state", self._on_flight_state, self.FLIGHT_STATE_QOS
         )
-        self.create_subscription(String, "~/clue_result", self._on_clue_result, 1)
+        self._clue_result_sub = self.create_subscription(
+            String, "~/clue_result", self._on_clue_result, 1
+        )
 
         self._state_pub.publish(String(data=self._mission_state.value))
 
@@ -114,10 +117,12 @@ class MissionNode(Node):
         self._score_stop_timer = self.create_timer(
             self._config.score_stop_delay_s, self.stop, autostart=False
         )
+        self._round_timer = self.create_timer(ROUND_DURATION_S, self.stop, autostart=False)
 
     def _declare_param_str(self, name: str) -> str:
         value: str | None = self.declare_parameter(name, Parameter.Type.STRING).value
-        assert value and "," not in value, f"{name} must be nonempty and contain no commas."
+        if not value or len(value) > 8 or "," in value or any(char.isspace() for char in value):
+            raise ValueError(f"{name} must be 1–8 characters and contain no whitespace or commas.")
         return value
 
     def _declare_param_double(
@@ -139,23 +144,15 @@ class MissionNode(Node):
 
         return value
 
-    @staticmethod
-    def _load_clue_id_map() -> dict[str, int]:
-        world_path = get_package_share_path("world_pkg") / "world"
-        generator_path = world_path / "clueboard_scripts" / "clueboard_generator.py"
-        clues_path = generator_path.resolve().parent.parent / "clues.csv"
-
-        with clues_path.open(encoding="utf-8", newline="") as clues_file:
-            rows = itertools.islice(csv.reader(clues_file), SCORED_CLUE_COUNT)
-            clue_id_map = {
-                label.strip().upper(): clue_id for clue_id, (label, _) in enumerate(rows, start=1)
-            }
-
-        assert len(clue_id_map) == SCORED_CLUE_COUNT and "" not in clue_id_map, (
-            f"{clues_path} must contain {SCORED_CLUE_COUNT} distinct clue labels."
-        )
-
-        return clue_id_map
+    def _declare_clue_ids(self) -> tuple[int, ...]:
+        value = self.declare_parameter("clue_ids", Parameter.Type.INTEGER_ARRAY).value
+        if (
+            not value
+            or len(value) != len(set(value))
+            or any(clue_id < 1 or clue_id > SCORED_CLUE_COUNT for clue_id in value)
+        ):
+            raise ValueError("clue_ids must give distinct board IDs in route order (1–8).")
+        return tuple(value)
 
     def _set_state(self, mission_state: MissionState) -> None:
         if mission_state != self._mission_state:
@@ -228,6 +225,7 @@ class MissionNode(Node):
             # send the timer start signal before the first advance request.
             self._publish_score(TIMER_START_ID, TIMER_PLACEHOLDER)
             self._score_started = True
+            self._round_timer.reset()
             self.get_logger().info("sent the score tracker timer start signal")
 
         self._segment_tracking_seen = False
@@ -267,12 +265,21 @@ class MissionNode(Node):
     def _check_arrival(self) -> None:
         settled = self._flight_state is FlightState.SETTLED and self._segment_tracking_seen
         if settled or self._flight_state is FlightState.FINAL_HOLD:
+            self._inspection_index += 1
+            if self._inspection_index >= len(self._config.clue_ids):
+                self.get_logger().error("No clue ID is configured for this route stop.")
+                self.stop()
+                return
             self._set_state(MissionState.INSPECTING)
             self._inspection_timer.reset()
             self._crop_retry_timer.reset()
 
     def _try_crop_board(self) -> None:
-        if self._mission_state is not MissionState.INSPECTING or self._crop_request is not None:
+        if (
+            self._mission_state is not MissionState.INSPECTING
+            or self._crop_request is not None
+            or self._awaiting_clue_result
+        ):
             return
         if not self._crop_client.service_is_ready():
             self.get_logger().warning(
@@ -296,9 +303,13 @@ class MissionNode(Node):
             return
 
         if response.success:
+            self._awaiting_clue_result = self._clue_result_sub.get_publisher_count() > 0
             self._board_crop_pub.publish(response.image)
             self.get_logger().info("Published a board crop.")
-            self._finish_inspection(clue_submitted=False)
+            if self._awaiting_clue_result:
+                self._crop_retry_timer.cancel()
+            else:
+                self._finish_inspection(clue_submitted=False)
         else:
             self.get_logger().warning(
                 f"Board crop failed: {response.message}", throttle_duration_sec=2.0
@@ -311,16 +322,20 @@ class MissionNode(Node):
             request.cancel()
 
     def _on_clue_result(self, msg: String) -> None:
-        if self._mission_state is not MissionState.INSPECTING:
+        if self._mission_state is not MissionState.INSPECTING or not self._awaiting_clue_result:
             return
 
         label, separator, text = msg.data.partition(",")
-        clue_id = self._config.clue_id_map.get(label.strip().upper())
-        text = text.strip().upper()
-        if not separator or clue_id is None or not text or "," in text:
+        text = "".join(text.split())
+        if (
+            not separator
+            or not label.strip()
+            or not (text.isascii() and text.isalnum() and len(text) <= MAX_CLUE_LENGTH)
+        ):
             return
 
-        self._publish_score(clue_id, text)
+        clue_id = self._config.clue_ids[self._inspection_index]
+        self._publish_score(clue_id, text.upper())
         self._finish_inspection(clue_submitted=True)
 
     def _on_inspection_timeout(self) -> None:
@@ -329,6 +344,7 @@ class MissionNode(Node):
             self._finish_inspection(clue_submitted=False)
 
     def _finish_inspection(self, *, clue_submitted: bool) -> None:
+        self._awaiting_clue_result = False
         self._inspection_timer.cancel()
         self._cancel_crop_request()
         self._set_state(MissionState.ADVANCING)
@@ -346,6 +362,7 @@ class MissionNode(Node):
         self._cancel_crop_request()
         self._advance_retry_timer.cancel()
         self._score_stop_timer.cancel()
+        self._round_timer.cancel()
 
         if self._advance_request is not None:
             request, self._advance_request = self._advance_request, None

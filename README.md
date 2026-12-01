@@ -77,8 +77,9 @@ database step requires `jq`.
 
 ## Run the simulation
 
-Set `team` and `password` in `src/vehicle_bringup/config/time_trial.yaml` before
-starting the simulation. The same file holds flight gains, distances, and timeouts.
+Set `team` and `password` in `src/vehicle_bringup/config/mission.yaml` before
+starting the simulation. Each may contain up to eight characters with no spaces.
+The `clue_ids` list follows the board stops in `competition_route.yaml`.
 
 ```bash
 ./run.sh
@@ -86,7 +87,7 @@ starting the simulation. The same file holds flight gains, distances, and timeou
 
 `run.sh` sources the built workspace and launches
 `vehicle_bringup drone_sim.launch.py`. This starts the competition world, drone,
-sensor and wrench bridges, NPCs, score tracker, and time-trial controller. The
+sensor and wrench bridges, NPCs, score tracker, and mission controller. The
 controller waits for fresh, stable odometry and subscribers on the wrench and
 score topics before starting the trial. Stop bringup with **Ctrl+C**.
 

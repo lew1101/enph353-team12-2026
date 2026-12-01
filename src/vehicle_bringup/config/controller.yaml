@@ -9,7 +9,7 @@ flight_controller:
     settle_speed_tol_m_s: 0.2
 
     mass_kg: 1.5
-    inertia_body_kg_m2: [0.0022791, 0.0022940, 0.0042826]
+    inertia_body_kg_m2: [0.0030258, 0.0051408, 0.0075160]
     gravity_m_s2: 9.8
     speed_max_m_s: 1.0
     accel_max_m_s2: 1.0

@@ -2,7 +2,9 @@ mission_node:
   ros__parameters:
     use_sim_time: true
     team: "practice"
-    password: "placeholder"
+    password: "practice"
+    # One ID for each inspection stop in competition_route.yaml, in route order.
+    clue_ids: [1, 2, 3, 4, 5, 6, 7, 8]
     inspection_timeout_s: 10.0
     crop_retry_period_s: 0.35
     advance_retry_period_s: 0.25
