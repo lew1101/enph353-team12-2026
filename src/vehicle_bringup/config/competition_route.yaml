@@ -38,7 +38,7 @@ flight_controller:
         mode: fly_through
         acceptance_radius_m: 0.10
       west_south_lane:
-        position_m: [-4.52, -1.39, 0.39]
+        position_m: [-4.61, -1.42, 0.39]
         mode: fly_through
         acceptance_radius_m: 0.10
       west_ground_entry:
@@ -58,7 +58,7 @@ flight_controller:
         mode: stop_and_hold
         hold_yaw_rad: 1.33
       grove_south:
-        position_m: [-4.62, 0.57, 0.35]
+        position_m: [-4.53, 0.60, 0.35]
         mode: fly_through
         acceptance_radius_m: 0.19
       board_3:
@@ -66,15 +66,15 @@ flight_controller:
         mode: stop_and_hold
         hold_yaw_rad: 0.2783
       grove_exit:
-        position_m: [-3.98, 0.75, 0.23]
+        position_m: [-3.90, 0.85, 0.23]
         mode: fly_through
         acceptance_radius_m: 0.16
       road_south:
-        position_m: [-3.47, 0.04, 0.23]
+        position_m: [-3.47, 0.12, 0.23]
         mode: fly_through
         acceptance_radius_m: 0.15
       forest_gap:
-        position_m: [-1.39, -0.38, 0.23]
+        position_m: [-1.39, -0.27, 0.23]
         mode: fly_through
         acceptance_radius_m: 0.17
       cliff_approach:
@@ -82,15 +82,16 @@ flight_controller:
         mode: fly_through
         acceptance_radius_m: 0.13
       board_4:
-        position_m: [-0.74, 1.12, 0.11]
+        # Keep the camera east of the oak while aiming between the two spawn extremes.
+        position_m: [-0.46, 1.08, 0.15]
         mode: stop_and_hold
-        hold_yaw_rad: -1.71
+        hold_yaw_rad: -2.10
       forest_return:
-        position_m: [-0.38, -0.08, 0.26]
+        position_m: [-0.53, 0.03, 0.26]
         mode: fly_through
         acceptance_radius_m: 0.13
       oak_gap_south:
-        position_m: [-0.54, -1.30, 0.36]
+        position_m: [-0.625, -1.19, 0.36]
         mode: fly_through
         acceptance_radius_m: 0.14
       board_5_approach:
