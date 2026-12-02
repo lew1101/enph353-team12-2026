@@ -121,8 +121,7 @@ class MissionNode(Node):
 
     def _declare_param_str(self, name: str) -> str:
         value: str | None = self.declare_parameter(name, Parameter.Type.STRING).value
-        if not value or len(value) > 8 or "," in value or any(char.isspace() for char in value):
-            raise ValueError(f"{name} must be 1–8 characters and contain no whitespace or commas.")
+        assert value is not None, f"{name} cannot be None."
         return value
 
     def _declare_param_double(
@@ -296,6 +295,10 @@ class MissionNode(Node):
         self._crop_request = None
         try:
             response = future.result()
+
+            assert isinstance(response, CropBoard.Response), (
+                f"Expected CropBoard.Response, got {type(response).__name__}"
+            )
         except Exception as error:
             self.get_logger().warning(
                 f"Board crop request failed: {error}", throttle_duration_sec=2.0
@@ -326,12 +329,11 @@ class MissionNode(Node):
             return
 
         label, separator, text = msg.data.partition(",")
-        text = "".join(text.split())
-        if (
-            not separator
-            or not label.strip()
-            or not (text.isascii() and text.isalnum() and len(text) <= MAX_CLUE_LENGTH)
-        ):
+        if separator and not label.strip():
+            return
+        # OCR publishes the clue text directly. Also accept the earlier label,text format.
+        text = "".join((text if separator else msg.data).split())
+        if not (text.isascii() and text.isalnum() and len(text) <= MAX_CLUE_LENGTH):
             return
 
         clue_id = self._config.clue_ids[self._inspection_index]
