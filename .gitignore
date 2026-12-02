@@ -2,6 +2,8 @@ build/
 install/
 log/
 
+runs/
+
 compile_commands.json
 
 /*.txt
