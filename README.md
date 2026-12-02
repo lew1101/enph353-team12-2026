@@ -78,18 +78,32 @@ database step requires `jq`.
 ## Run the simulation
 
 Set `team` and `password` in `src/vehicle_bringup/config/mission.yaml` before
-starting the simulation. Each may contain up to eight characters with no spaces.
+starting a competition flight. Each may contain up to eight characters with no spaces.
 The `clue_ids` list follows the board stops in `competition_route.yaml`.
 
 ```bash
 ./run.sh
 ```
 
-`run.sh` sources the built workspace and launches
-`vehicle_bringup drone_sim.launch.py`. This starts the competition world, drone,
-sensor and wrench bridges, NPCs, score tracker, and mission controller. The
-controller waits for fresh, stable odometry and subscribers on the wrench and
-score topics before starting the trial. Stop bringup with **Ctrl+C**.
+`./run.sh` sources the built workspace and launches both parts of the stack
+through `vehicle_bringup drone_sim.launch.py`. To start them separately, run
+these commands from the workspace root in two terminals:
+
+```bash
+# Terminal 1
+./run.sh simulation
+
+# Terminal 2, when ready to fly
+./run.sh flight
+```
+
+The simulation launch starts Gazebo, the drone, NPCs, score tracker, and ROS–Gazebo
+bridges. The flight launch starts optical flow, localization, the controller,
+mission logic, and board vision. The controller waits for fresh, stable odometry
+and a wrench subscriber. The mission node starts the trial once the controller is
+ready and the score tracker is listening. Stop each launch with **Ctrl+C**.
+
+For a split manual flight evaluation, pass `flight_mode:=manual` to both commands.
 
 The default sensor renderer is Ogre2. To try Ogre when troubleshooting rendering:
 
