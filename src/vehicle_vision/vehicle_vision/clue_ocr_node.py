@@ -34,13 +34,11 @@ class ClueOCRReader:
         input_img = resized[None, None, :, :].astype(np.float32) / 255.0
 
         logits = self.session.run(None, {self.input_name: input_img})[0]
-
         assert isinstance(logits, np.ndarray), (
             f"Expected dense ONNX logits, got {type(logits).__name__}"
         )
 
         token_ids = logits[0].argmax(axis=-1).tolist()
-
         return "".join(self.idx_to_char(id) for id, _ in groupby(token_ids) if id != self.CTC_IDX)
 
 
@@ -90,6 +88,7 @@ class ClueOCRNode(Node):
 
 def main():
     rclpy.init()
+
     try:
         node = ClueOCRNode()
         try:

@@ -35,11 +35,14 @@ using FilterUpdate = vehicle_interfaces::msg::FilterUpdate;
 constexpr std::size_t kMaxBufferedImuSamples = 512;
 constexpr std::size_t kFilterUpdateQueueDepth = 128;
 constexpr std::size_t kBarometerReferenceSamples = 8;
+
 constexpr float kStationaryGyroLimitRadS = 0.1f;
 constexpr float kStationaryAccelToleranceM_S2 = 0.35f;
+
 constexpr float kSeaLevelPressurePa = 101325.0;
 constexpr float kAtmosphericHeightScaleM = 44330.77;
 constexpr float kPressureHeightExponent = 0.190263;
+
 constexpr double kSecondsPerNanosecond = 1e-9;
 constexpr double kMillisecondsPerNanosecond = 1e-6;
 
@@ -90,14 +93,17 @@ struct RuntimeState {
     std::vector<PendingMeasurement> pending_measurements;
     std::vector<MeasurementKey> measurement_keys;
     std::deque<TimedImu> imu_buffer;
+
     std::optional<int64_t> stationary_since_ns;
     int64_t stamp_ns = 0;
     int64_t latest_imu_stamp_ns = 0;
     ESKF::Imu latest_imu = ESKF::Imu::Zero();
+
     bool height_initialized = false;
     ESKF::Scalar barometer_height_offset_m = 0.0f;
     std::size_t barometer_reference_samples = 0;
     bool barometer_fused = false;
+
     std::size_t flow_attempts = 0;
     std::size_t flow_accepted = 0;
 };
@@ -168,6 +174,7 @@ class INSNode : public rclcpp::Node {
         const ESKF::Vector3 accel_body_m_s2 =
             sample.tail<3>() - config_.initial.state.segment<3>(STATE_ACCEL_BIAS_OFFSET);
         const float gravity_error_m_s2 = std::abs(accel_body_m_s2.norm() - config_.gravity.norm());
+
         if (gyro_body_rad_s.norm() > kStationaryGyroLimitRadS ||
             gravity_error_m_s2 > kStationaryAccelToleranceM_S2) {
             runtime_.stationary_since_ns.reset();
@@ -211,6 +218,7 @@ class INSNode : public rclcpp::Node {
             {stamp_ns, state.segment<3>(STATE_POS_OFFSET), state.segment<3>(STATE_VEL_OFFSET), q});
         output_predictor_.setImuBiases(state.segment<3>(STATE_GYRO_BIAS_OFFSET),
                                        state.segment<3>(STATE_ACCEL_BIAS_OFFSET));
+
         initialization_mode_ = InitializationMode::Immediate;
     }
 
@@ -218,6 +226,7 @@ class INSNode : public rclcpp::Node {
         if (stamp_ns == runtime_.stamp_ns) {
             return true;
         }
+
         const float dt_s = nanosecondsToSeconds(stamp_ns - runtime_.stamp_ns);
         const auto noise = config_.noise.discretize(dt_s);
         runtime_.filter->setProcessNoise(noise);
@@ -398,6 +407,7 @@ class INSNode : public rclcpp::Node {
                         })) {
             return;
         }
+
         const double measurement_lead_s =
             nanosecondsToSeconds(pending.stamp_ns - runtime_.latest_imu_stamp_ns);
         if (measurement_lead_s > config_.timing.max_imu_dt ||
@@ -440,6 +450,7 @@ class INSNode : public rclcpp::Node {
         const double pressure_ratio =
             std::pow(pressure_pa / kSeaLevelPressurePa, kPressureHeightExponent);
         const float pressure_height_m = kAtmosphericHeightScaleM * (1.0 - pressure_ratio);
+
         const double meters_per_pa =
             kAtmosphericHeightScaleM * kPressureHeightExponent * pressure_ratio / pressure_pa;
         const double variance_m2 = msg.variance * meters_per_pa * meters_per_pa;
@@ -470,6 +481,7 @@ class INSNode : public rclcpp::Node {
 
         const ESKF::Measurement<2> flow(static_cast<ESKF::Scalar>(msg->flow[0]),
                                         static_cast<ESKF::Scalar>(msg->flow[1]));
+
         ESKF::MeasurementCovariance<2> R;
         R << static_cast<ESKF::Scalar>(msg->covariance[0]),
             static_cast<ESKF::Scalar>(msg->covariance[1]),
@@ -496,6 +508,7 @@ class INSNode : public rclcpp::Node {
             const auto offset_ns = pending.stamp_ns - interval_start.stamp_ns;
             const auto fraction =
                 static_cast<ESKF::Scalar>(offset_ns) / static_cast<ESKF::Scalar>(interval_ns);
+
             const ESKF::Imu imu_at_stamp =
                 interval_start.sample + fraction * (interval_end.sample - interval_start.sample);
             applyMeasurement(*flow, imu_at_stamp);
@@ -531,6 +544,7 @@ class INSNode : public rclcpp::Node {
         const ESKF::Vector3 correction_world_m =
             runtime_.filter->state().segment<3>(STATE_POS_OFFSET) - previous_position_world_m;
         std::copy_n(correction_world_m.data(), 3, msg.position_correction_world_m.begin());
+
         filter_updates_->publish(msg);
     }
 
@@ -551,6 +565,7 @@ class INSNode : public rclcpp::Node {
             const bool accepted = runtime_.filter->updateLidar(
                 measurement.range, config_.lidar.variance, config_.lidar.offset,
                 config_.lidar.nis_threshold, &diagnostics);
+
             publishFilterUpdate(FilterUpdate::LIDAR, accepted, diagnostics, previous_position_world_m);
         }
     }
@@ -577,7 +592,9 @@ class INSNode : public rclcpp::Node {
         ESKF::UpdateDiagnostics<1> diagnostics;
         const bool accepted = runtime_.filter->updateBarometer(
             height_odom_m, measurement.variance_m2, config_.barometer.nis_threshold, &diagnostics);
+
         publishFilterUpdate(FilterUpdate::BAROMETER, accepted, diagnostics, previous_position_world_m);
+
         if (accepted && !runtime_.barometer_fused) {
             runtime_.barometer_fused = true;
             RCLCPP_INFO(get_logger(), "ESKF is fusing barometer height");
@@ -588,17 +605,21 @@ class INSNode : public rclcpp::Node {
                           const ESKF::Imu& imu_at_stamp) {
         if (runtime_.height_initialized) {
             ++runtime_.flow_attempts;
+
             ESKF::MeasurementCovariance<2> covariance = measurement.covariance;
             covariance.diagonal().array() += config_.flow.model_variance;
+
             const ESKF::Vector3 previous_position_world_m =
                 runtime_.filter->state().segment<3>(STATE_POS_OFFSET);
             ESKF::UpdateDiagnostics<2> diagnostics;
             const bool accepted = runtime_.filter->updateOpticalFlow(
                 measurement.normalized_flow, imu_at_stamp, config_.flow.camera_to_body,
                 config_.flow.camera_offset, covariance, config_.flow.nis_threshold, &diagnostics);
+
             runtime_.flow_accepted += accepted;
             publishFilterUpdate(FilterUpdate::OPTICAL_FLOW, accepted, diagnostics,
                                 previous_position_world_m);
+
             if (runtime_.flow_attempts % 50 == 0) {
                 RCLCPP_INFO(get_logger(), "Flow accepted %zu/%zu at %.3f sim s",
                             runtime_.flow_accepted, runtime_.flow_attempts,
@@ -641,6 +662,7 @@ class INSNode : public rclcpp::Node {
         msg.twist.twist.linear.x = velocity.x();
         msg.twist.twist.linear.y = velocity.y();
         msg.twist.twist.linear.z = velocity.z();
+
         msg.twist.twist.angular.x = omega_body_rad_s.x();
         msg.twist.twist.angular.y = omega_body_rad_s.y();
         msg.twist.twist.angular.z = omega_body_rad_s.z();
@@ -657,6 +679,7 @@ class INSNode : public rclcpp::Node {
     rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odometry_;
     rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr delayed_odometry_;
     rclcpp::Publisher<FilterUpdate>::SharedPtr filter_updates_;
+
     rclcpp::Subscription<sensor_msgs::msg::Imu>::SharedPtr imu_subscription_;
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr lidar_subscription_;
     rclcpp::Subscription<sensor_msgs::msg::FluidPressure>::SharedPtr barometer_subscription_;

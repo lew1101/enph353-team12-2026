@@ -14,10 +14,12 @@ from .board_rectification import BoardRectifier
 class BoardRectifierNode(Node):
     def __init__(self):
         super().__init__("board_rectifier")
+
         self.declare_parameter("template_path", "")
         self.rectifier = BoardRectifier(self.get_parameter("template_path").value)
         self.bridge = CvBridge()
         self.latest_image = None
+
         self.create_subscription(
             Image,
             "camera/image_raw",
@@ -60,6 +62,7 @@ class BoardRectifierNode(Node):
 def main():
     cv2.setNumThreads(1)
     rclpy.init()
+
     try:
         node = BoardRectifierNode()
         try:

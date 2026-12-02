@@ -62,9 +62,11 @@ class ESKF {
                      const Vector3& r_body_lidar = Vector3::Zero(),
                      Scalar nis_threshold = std::numeric_limits<Scalar>::infinity(),
                      UpdateDiagnostics<1>* diagnostics = nullptr);
+
     bool updateBarometer(Scalar height_odom_m, Scalar variance_m2,
                          Scalar nis_threshold = std::numeric_limits<Scalar>::infinity(),
                          UpdateDiagnostics<1>* diagnostics = nullptr);
+                         
     // measured is normalized image-center flow (1/s); R_BC maps camera to body.
     bool updateOpticalFlow(const Measurement<2>& measured, const Imu& imu, const Rotation3& R_BC,
                            const Vector3& r_BC, const MeasurementCovariance<2>& R,
