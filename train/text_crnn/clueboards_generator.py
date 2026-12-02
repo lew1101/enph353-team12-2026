@@ -40,11 +40,11 @@ class RandomUnevenLighting(v2.Transform):
 
         return {
             "angle": angle * 2 * np.pi,
-            "gradient": 0.15 + 0.30 * gradient,
+            "gradient": 0.15 + 0.25 * gradient,
             "center_x": 2 * center_x - 1,
             "center_y": 2 * center_y - 1,
             "radius": 0.35 + 0.45 * radius,
-            "hotspot": 0.9 * (hotspot - 0.5),
+            "hotspot": 0.8 * (hotspot - 0.5),
         }
 
     def transform(self, image, params):
@@ -92,19 +92,33 @@ class SimulatedCameraCapture(v2.Transform):
         return (image + noise).clamp(0, 1)
 
 
+class RandomRectificationJitter(v2.Transform):
+    def make_params(self, flat_inputs):
+        scale_x, scale_y, shift_x, shift_y = torch.rand(4).tolist()
+        return {
+            # Leave room for the last glyph on full-length clues.
+            "scale_x": 0.94 + 0.08 * scale_x,
+            "scale_y": 0.95 + 0.10 * scale_y,
+            "shift_x": 0.025 * (shift_x - 0.5),
+            "shift_y": 0.05 * (shift_y - 0.5),
+        }
+
+    def transform(self, image, params):
+        height, width = image.shape[-2:]
+        output_height = height - 2 * RECTIFICATION_PADDING
+        output_width = width - 2 * RECTIFICATION_PADDING
+        scaled_height = round(height * params["scale_y"])
+        scaled_width = round(width * params["scale_x"])
+        scaled = F.resize(image, [scaled_height, scaled_width], antialias=True)
+        top = (scaled_height - output_height) // 2 - round(output_height * params["shift_y"])
+        left = (scaled_width - output_width) // 2 - round(output_width * params["shift_x"])
+        return F.crop(scaled, top, left, output_height, output_width)
+
+
 @cache
 def build_clueboard_augment(height: int, width: int) -> v2.Compose:
-    return v2.Compose(
+    projective_jitter = v2.Compose(
         [
-            v2.ToImage(),
-            # The track generator writes JPEG board textures before Gazebo renders them.
-            v2.Lambda(lambda image: decode_jpeg(encode_jpeg(image, quality=95))),
-            v2.ToDtype(torch.float32, scale=True),
-            SimulatedCameraCapture(),
-            v2.Resize((height, width), antialias=True),
-            v2.ColorJitter(brightness=(0.35, 1.45), contrast=0.15, saturation=0.10),
-            v2.RandomApply([RandomUnevenLighting()], p=0.75),
-            v2.Pad(RECTIFICATION_PADDING, padding_mode="edge"),
             v2.RandomApply(
                 [
                     v2.RandomRotation(degrees=3.5, interpolation=InterpolationMode.BILINEAR),
@@ -117,6 +131,20 @@ def build_clueboard_augment(height: int, width: int) -> v2.Compose:
                 interpolation=InterpolationMode.BILINEAR,
             ),
             v2.CenterCrop((height, width)),
+        ]
+    )
+    return v2.Compose(
+        [
+            v2.ToImage(),
+            # The track generator writes JPEG board textures before Gazebo renders them.
+            v2.Lambda(lambda image: decode_jpeg(encode_jpeg(image, quality=95))),
+            v2.ToDtype(torch.float32, scale=True),
+            SimulatedCameraCapture(),
+            v2.Resize((height, width), antialias=True),
+            v2.ColorJitter(brightness=(0.35, 1.45), contrast=0.15, saturation=0.10),
+            v2.RandomApply([RandomUnevenLighting()], p=0.75),
+            v2.Pad(RECTIFICATION_PADDING, padding_mode="edge"),
+            v2.RandomChoice([projective_jitter, RandomRectificationJitter()]),
             v2.ToDtype(torch.uint8, scale=True),
         ]
     )

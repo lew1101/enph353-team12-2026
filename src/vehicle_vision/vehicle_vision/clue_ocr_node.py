@@ -85,6 +85,8 @@ class ClueOCRNode(Node):
         if text:
             self.clue_pub.publish(String(data=text))
 
+        self.get_logger().info(f"OCR Output: {text}")
+
 
 def main():
     rclpy.init()
