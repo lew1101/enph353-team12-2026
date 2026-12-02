@@ -47,6 +47,21 @@ uv sync --locked --active
 If `.venv` already exists, check that `.venv/pyvenv.cfg` contains
 `include-system-site-packages = true`; otherwise recreate it with the command above.
 
+## Install ROS dependencies
+
+From the workspace root, with ROS 2 Jazzy sourced and the competition submodule
+initialized, run:
+
+```bash
+rosdep install --from-paths src vendor --ignore-src --rosdistro jazzy \
+  --skip-keys 'geometry_msg gz-cmake3' -y
+```
+
+Including `vendor` lets rosdep find `world_pkg` and `score_tracker_pkg` in the
+competition submodule. The submodule's `custom_plugins` manifest uses two keys
+that rosdep cannot resolve on Ubuntu. The workspace already declares
+`geometry_msgs`, and Gazebo Harmonic supplies `gz-cmake3`.
+
 ## Build
 
 ```bash
@@ -62,8 +77,9 @@ database step requires `jq`.
 
 ## Run the simulation
 
-Set `team` and `password` in `src/vehicle_bringup/config/time_trial.yaml` before
-starting the simulation. The same file holds flight gains, distances, and timeouts.
+Set `team` and `password` in `src/vehicle_bringup/config/mission.yaml` before
+starting the simulation. Each may contain up to eight characters with no spaces.
+The `clue_ids` list follows the board stops in `competition_route.yaml`.
 
 ```bash
 ./run.sh
@@ -71,7 +87,7 @@ starting the simulation. The same file holds flight gains, distances, and timeou
 
 `run.sh` sources the built workspace and launches
 `vehicle_bringup drone_sim.launch.py`. This starts the competition world, drone,
-sensor and wrench bridges, NPCs, score tracker, and time-trial controller. The
+sensor and wrench bridges, NPCs, score tracker, and mission controller. The
 controller waits for fresh, stable odometry and subscribers on the wrench and
 score topics before starting the trial. Stop bringup with **Ctrl+C**.
 

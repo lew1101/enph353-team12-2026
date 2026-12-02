@@ -180,6 +180,7 @@ def generate_launch_description():
 
     robot_share = FindPackageShare("vehicle_description")
     bringup_share = FindPackageShare("vehicle_bringup")
+    ocr_models = PathJoinSubstitution([FindPackageShare("vehicle_vision"), "models"])
 
     bridge_params = PathJoinSubstitution([bringup_share, "config", "bridges.yaml"])
     robot_file = PathJoinSubstitution([robot_share, "urdf", "drone.urdf.xacro"])
@@ -300,6 +301,22 @@ def generate_launch_description():
                 executable="board_rectifier",
                 condition=IfCondition(LaunchConfiguration("rectify_boards")),
                 parameters=[{"template_path": CLUE_BANNER_TEMPLATE}],
+                output="screen",
+            ),
+            Node(
+                package="vehicle_vision",
+                executable="clue_ocr_node",
+                condition=IfCondition(LaunchConfiguration("rectify_boards")),
+                parameters=[
+                    {
+                        "model_path": PathJoinSubstitution([ocr_models, "clue_crnn_export.onnx"]),
+                        "chars_path": PathJoinSubstitution([ocr_models, "clue_chars.json"]),
+                    }
+                ],
+                remappings=[
+                    ("/vision/clue_crop", "/vision/board_crop"),
+                    ("/vision/clue_text", "/mission_node/clue_result"),
+                ],
                 output="screen",
             ),
             OpaqueFunction(function=flight_nodes, args=[bringup_share]),

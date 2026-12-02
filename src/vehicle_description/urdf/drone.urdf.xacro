@@ -6,9 +6,9 @@
   <xacro:property name="sensor_mass" value="0.01"/>
   <xacro:property name="body_mass" value="${float(total_mass) - 6 * sensor_mass}"/>
   <xacro:property name="mesh_scale" value="0.50"/>
-  <xacro:property name="body_length" value="${0.20 * mesh_scale / 0.75}"/>
-  <xacro:property name="body_width" value="${0.20 * mesh_scale / 0.75}"/>
-  <xacro:property name="body_height" value="${0.05 * mesh_scale / 0.75}"/>
+  <xacro:property name="body_length" value="0.20"/>
+  <xacro:property name="body_width" value="0.15"/>
+  <xacro:property name="body_height" value="0.05"/>
   <xacro:property name="landing_height" value="0.024"/>
 
   <!-- Measured STL bounds in metres; retain the mesh's original coordinate origin.
@@ -75,10 +75,10 @@
         <geometry><box size="0.006 0.006 ${landing_height}"/></geometry>
       </collision>
     </xacro:macro>
-    <xacro:landing_foot x="${body_length * 0.3}" y="${body_width * 0.3}"/>
-    <xacro:landing_foot x="${body_length * 0.3}" y="${-body_width * 0.3}"/>
-    <xacro:landing_foot x="${-body_length * 0.3}" y="${body_width * 0.3}"/>
-    <xacro:landing_foot x="${-body_length * 0.3}" y="${-body_width * 0.3}"/>
+    <xacro:landing_foot x="0.04" y="0.04"/>
+    <xacro:landing_foot x="0.04" y="-0.04"/>
+    <xacro:landing_foot x="-0.04" y="0.04"/>
+    <xacro:landing_foot x="-0.04" y="-0.04"/>
     <!-- Small rectangular sensor housings overlap the central body by 1 mm.
          Optical origins sit 1 mm beyond their outer faces for a clear view.
          These visuals share the rigid body and existing sensor mass budget. -->
