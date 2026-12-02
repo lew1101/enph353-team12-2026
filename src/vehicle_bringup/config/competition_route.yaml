@@ -22,7 +22,7 @@ flight_controller:
       grove_entry, board_2, grove_south, board_3, grove_exit, road_south,
       forest_gap, cliff_approach, board_4, forest_return, oak_gap_south, board_5_approach,
       board_5, board_5_departure, basin_west, basin_crossing, board_6, basin_south, east_road,
-      east_basin, board_7, east_ridge_approach, ridge_ascent, board_8
+      east_basin, board_7, tunnel_approach, east_ridge_approach, ridge_ascent, board_8
     ]
     waypoints:
       board_1:
@@ -134,6 +134,11 @@ flight_controller:
         position_m: [4.42, 1.77, 0.135]
         mode: stop_and_hold
         hold_yaw_rad: 2.99
+      tunnel_approach:
+        # Leave room for drift beside the tunnel and gain height above Yoda's route.
+        position_m: [3.96, 2.29, 0.31]
+        mode: fly_through
+        acceptance_radius_m: 0.04
       east_ridge_approach:
         position_m: [4.23, 1.06, 0.55]
         mode: fly_through
