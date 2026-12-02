@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""Record PID inputs, outputs, and Gazebo pose.
-
-Use in place of the competition executable with the same ROS parameter files.
-"""
-
 import argparse
 import json
 import math
@@ -84,10 +79,13 @@ class RecordingController(FlightControllerNode):
         controller = self._controller
         odom = self._odom_sample
         control_s = self._last_control_s
+
         if controller is None or odom is None or control_s is None:
             return
+
         if control_s == self._recorded_control_s:
             return
+
         self._recorded_control_s = control_s
 
         pos_ref = controller.position_reference
@@ -96,6 +94,7 @@ class RecordingController(FlightControllerNode):
         rotation_world_body = npq.as_rotation_matrix(odom.q_world_body)
         accel_world_m_s2 = rotation_world_body @ force_body_n / settings.mass_kg
         accel_world_m_s2[2] -= settings.gravity_m_s2
+
         self.control_samples.append(
             (
                 round(control_s * NANOSECONDS_PER_SECOND),
@@ -135,6 +134,7 @@ class RecordingController(FlightControllerNode):
             "reference_force_limit_n": planner.force_plan_N,
             "last_flight_state": self._state.value,
         }
+
         for name, pid in (
             ("position", settings.pos_pid_config),
             ("attitude", settings.att_pid_config),
@@ -193,24 +193,29 @@ def record(args, stop_requested):
         transport.unsubscribe(truth_topic)
 
     args.output.mkdir(parents=True, exist_ok=False)
+
     save_capture(args.output / "control.csv", controller.control_samples, CONTROL_COLUMNS)
     save_capture(args.output / "gazebo_truth.csv", truth, TRUTH_COLUMNS)
     save_capture(
         args.output / "ros_wrench.csv", controller.commands, ("monotonic_ns", *WRENCH_COLUMNS)
     )
     save_capture(args.output / "gazebo_wrench.csv", arrivals, ("monotonic_ns", *WRENCH_COLUMNS))
+
     metadata = controller.metadata()
     metadata.update(
         world=args.world,
         model=args.model,
         gazebo_wrench_topic=args.gz_wrench_topic,
     )
+
     (args.output / "controller.json").write_text(json.dumps(metadata, indent=2) + "\n")
+
     print(
         f"Saved {len(controller.control_samples)} control samples, {len(truth)} Gazebo poses, "
         f"and {len(arrivals)} Gazebo wrench arrivals to {args.output}.",
         flush=True,
     )
+
     return 0 if controller.control_samples and truth and arrivals else 1
 
 
@@ -226,8 +231,10 @@ def main():
         default=Path("log/pid-tuning") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ"),
     )
     args = parser.parse_args(remove_ros_args(sys.argv)[1:])
+
     if args.duration is not None and (not math.isfinite(args.duration) or args.duration <= 0):
         parser.error("--duration must be finite and positive.")
+
     if args.output.exists():
         parser.error(f"Output path already exists: {args.output}")
 
@@ -240,6 +247,7 @@ def main():
     signal.signal(signal.SIGINT, request_stop)
     signal.signal(signal.SIGTERM, request_stop)
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+
     try:
         return record(args, lambda: stopping)
     finally:
