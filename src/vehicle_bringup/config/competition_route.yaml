@@ -20,8 +20,8 @@ flight_controller:
     waypoint_order: [
       board_1, fir_west, fir_north, west_south_lane, west_ground_entry, pedestrian_bypass,
       grove_entry, board_2, grove_south, board_3, grove_exit, road_south,
-      forest_gap, cliff_approach, board_4, forest_return, oak_gap_south, board_5,
-      oak_gap_north, basin_west, basin_crossing, board_6, basin_south, east_road,
+      forest_gap, cliff_approach, board_4, forest_return, oak_gap_south, board_5_approach,
+      board_5, board_5_departure, basin_west, basin_crossing, board_6, basin_south, east_road,
       east_basin, board_7, east_ridge_approach, ridge_ascent, board_8
     ]
     waypoints:
@@ -90,15 +90,19 @@ flight_controller:
         mode: fly_through
         acceptance_radius_m: 0.13
       oak_gap_south:
-        position_m: [-0.54, -1.30, 0.23]
+        position_m: [-0.54, -1.30, 0.36]
         mode: fly_through
         acceptance_radius_m: 0.14
+      board_5_approach:
+        position_m: [-0.42, -1.97, 0.36]
+        mode: fly_through
+        acceptance_radius_m: 0.09
       board_5:
         position_m: [-0.55, -2.36, 0.15]
         mode: stop_and_hold
         hold_yaw_rad: 1.95
-      oak_gap_north:
-        position_m: [-0.53, -1.33, 0.23]
+      board_5_departure:
+        position_m: [-0.42, -1.92, 0.34]
         mode: fly_through
         acceptance_radius_m: 0.14
       basin_west:
