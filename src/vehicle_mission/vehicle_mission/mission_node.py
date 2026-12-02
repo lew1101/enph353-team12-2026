@@ -162,6 +162,8 @@ class MissionNode(Node):
         data = f"{self._config.team},{self._config.password},{clue_id},{text}"
         self._score_pub.publish(String(data=data))
 
+        self.get_logger().info(f"Published clue: {data}")
+
     def _on_flight_state(self, msg: String) -> None:
         if self._mission_state is MissionState.DONE:
             return
@@ -308,7 +310,9 @@ class MissionNode(Node):
         if response.success:
             self._awaiting_clue_result = self._clue_result_sub.get_publisher_count() > 0
             self._board_crop_pub.publish(response.image)
+
             self.get_logger().info("Published a board crop.")
+
             if self._awaiting_clue_result:
                 self._crop_retry_timer.cancel()
             else:
@@ -332,8 +336,10 @@ class MissionNode(Node):
         if separator and not label.strip():
             return
         # OCR publishes the clue text directly. Also accept the earlier label,text format.
-        text = "".join((text if separator else msg.data).split())
-        if not (text.isascii() and text.isalnum() and len(text) <= MAX_CLUE_LENGTH):
+        text = (text if separator else msg.data).strip()
+        if not (
+            text.isascii() and text.replace(" ", "").isalnum() and len(text) <= MAX_CLUE_LENGTH
+        ):
             return
 
         clue_id = self._config.clue_ids[self._inspection_index]
