@@ -6,6 +6,41 @@ ROS 2 workspace for the 2026 competition drone. Vehicle packages live in `src/`;
 the competition world, NPCs, and score tracker are provided by the Git submodule
 in `vendor/2026_competition/`.
 
+## Highlights
+
+- Autonomous waypoint flight with fly-through turns and stops to read clueboards.
+- 6-DOF flight control with independent force and torque commands.
+- Delayed-horizon error-state Kalman filter (ESKF) that fuses IMU, LiDAR, barometer, and optical-flow measurements, with an output predictor that propagates the estimate to the current time for flight control.
+- Downward-camera optical flow using pyramidal Lucas–Kanade tracking and RANSAC for outlier detection.
+- Clueboard detection and perspective rectification using SIFT crest matching and Sobel edge gradients.
+- PyTorch CRNN trained on over 100,000 unique synthetic clueboard images for clue text recognition, deployed with ONNX Runtime
+
+## Repo Layout
+
+```
+.
+├── src/
+│   ├── vehicle_bringup/        # Launch files, routes, and ROS–Gazebo bridge config files
+│   ├── vehicle_control/        # Trajectory planning, attitude references, and flight control
+│   ├── vehicle_description/    # Drone meshes, URDF/Xacro, and simulated sensors
+│   ├── vehicle_gazebo/         # Gazebo plugin for applying force and torque
+│   ├── vehicle_interfaces/     # Custom ROS 2 messages and services
+│   ├── vehicle_localization/   # Error-state Kalman filter and CasADi code generation
+│   ├── vehicle_mission/        # Mission sequencing, board stops, and score submission
+│   ├── vehicle_perception/     # Downward-camera optical flow
+│   └── vehicle_vision/         # Clueboard detection, rectification, and CRNN inference
+├── train/
+│   └── text_crnn/              # Synthetic clueboard generation and OCR training notebook
+├── scripts/                    # ESKF evaluation, PID logging, and compilation database tooling
+├── docs/
+├── vendor/
+│   └── 2026_competition/       # Course world, NPCs, and score tracker (Git submodule)
+├── build.sh
+├── run.sh
+├── pyproject.toml
+└── uv.lock
+```
+
 ## Prerequisites
 
 - Ubuntu 24.04 with a graphical desktop for Gazebo and the score tracker.
